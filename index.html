@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MCQUEEN — Otomobil Pazarı</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root{
+          --bg:#EDEAE1;--surface:#FFFFFF;--surface-2:#F7F4EC;--text:#16181D;--text-dim:#62666E;
+          --accent:#E2231A;--accent-ink:#FFFFFF;--gold:#D99A1F;--gold-bg:#FFF4DD;
+          --border:#DEDACD;--track:#CFC8B4;--shadow:0 8px 24px -10px rgba(20,18,10,.15);--radius:12px;
+          --nav-h:56px;
+          --green:#2E7D32;
+          --green-bg:#E8F5E9;
+        }
+        [data-theme="dark"]{
+          --bg:#0E1014;--surface:#181B21;--surface-2:#1F232B;--text:#F1F0EA;--text-dim:#9298A2;
+          --accent:#FF453A;--accent-ink:#0E1014;--gold:#FFC93C;--gold-bg:#2A2310;
+          --border:#2B2F38;--track:#262A33;--shadow:0 8px 24px -10px rgba(0,0,0,.6);
+          --green:#66BB6A;
+          --green-bg:#1B2E1B;
+        }
+        *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+        html,body{margin:0;padding:0;height:100%;font-size:14px;}
+        body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;transition:background .3s,color .3s;min-height:100vh;padding-bottom:calc(var(--nav-h) + 8px);}
+        h1,h2,h3,h4{font-family:'Rajdhani',sans-serif;letter-spacing:.01em;margin:0;}
+        button,input,select,textarea{font-family:inherit;color:inherit;font-size:inherit;}
+        a{color:inherit;text-decoration:none;}
+        .hidden{display:none!important;}
+        img{display:block;max-width:100%;}
+
+        /* ======= GİRİŞ ANİMASYONU ======= */
+        #introAnim{position:relative;overflow:hidden;height:120px;background:linear-gradient(180deg,#0A0C10,#161A22 70%,#1E232C);transition:height .5s cubic-bezier(.6,0,.4,1),opacity .4s;}
+        #introAnim.collapsed{height:0;opacity:0;padding:0;}
+        .flash{position:absolute;inset:0;background:#fff;opacity:0;animation:boltFlash 2.6s ease-out 1;}
+        @keyframes boltFlash{0%{opacity:0}6%{opacity:.9}9%{opacity:.1}12%{opacity:.7}15%,100%{opacity:0}}
+        svg.bolt{position:absolute;top:4px;left:50%;transform:translateX(-50%);height:56px;filter:drop-shadow(0 0 8px rgba(255,210,80,.8));}
+        svg.bolt path{stroke:#FFD23C;stroke-width:4;fill:#FFE27A;stroke-dasharray:240;stroke-dashoffset:240;animation:boltDraw .5s ease-out .15s forwards;}
+        @keyframes boltDraw{to{stroke-dashoffset:0}}
+        .anim-wordmark{position:absolute;top:48px;left:50%;transform:translateX(-50%);font-family:'Rajdhani',sans-serif;font-weight:700;font-style:italic;font-size:28px;letter-spacing:.04em;color:#fff;opacity:0;white-space:nowrap;text-shadow:0 0 18px rgba(255,210,80,.7);animation:wordIn .5s ease-out 1.3s forwards;}
+        @keyframes wordIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+        .anim-track{position:absolute;bottom:0;left:0;right:0;height:28px;background:repeating-linear-gradient(90deg,#2c2f36 0 28px,#15171b 28px 56px);border-top:2px solid #FFD23C;}
+        .racecar{position:absolute;bottom:10px;left:-120px;animation:raceAcross 1.4s cubic-bezier(.3,.1,.2,1) 1.6s forwards;transform:scale(.7);}
+        @keyframes raceAcross{to{left:calc(100% + 120px)}}
+        .racecar .trail{opacity:0;animation:trailFade .4s ease-out 1.6s forwards;}
+        @keyframes trailFade{to{opacity:1}}
+
+        /* ======= ÜST NAV ======= */
+        .top-nav{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;padding:8px 12px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);flex-wrap:nowrap;}
+        .logo{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:22px;font-style:italic;display:flex;flex-direction:column;line-height:.8;cursor:pointer;user-select:none;flex-shrink:0;}
+        .logo .stripe{display:block;height:2px;width:100%;margin-top:4px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--accent) 0 8px,var(--surface) 8px 11px,var(--gold) 11px 19px,var(--surface) 19px 22px);}
+        .searchbar{flex:1 1 140px;display:flex;align-items:center;gap:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:4px 4px 4px 10px;min-width:100px;}
+        .searchbar input{flex:1;border:none;background:transparent;outline:none;font-size:12px;color:var(--text);min-width:50px;}
+        .searchbar input::placeholder{color:var(--text-dim);font-size:11px;}
+        .filter-btn{border:none;background:var(--surface);border:1px solid var(--border);padding:4px 8px;border-radius:999px;cursor:pointer;font-size:11px;font-weight:600;display:flex;align-items:center;gap:3px;white-space:nowrap;transition:border-color .2s;}
+        .filter-btn:hover{border-color:var(--accent);}
+        .filter-btn span{font-size:13px;}
+        .theme-toggle{position:relative;width:46px;height:26px;border-radius:999px;border:1px solid var(--border);background:linear-gradient(90deg,#FFD27A,var(--track) 55%,#4A5468);cursor:pointer;padding:0;flex-shrink:0;}
+        .theme-toggle .puck{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:10px;transition:left .3s cubic-bezier(.4,1.6,.5,1);box-shadow:0 2px 6px rgba(0,0,0,.3);}
+        [data-theme="dark"] .theme-toggle .puck{left:22px;}
+
+        /* ======= İLETİŞİM ÇUBUĞU ======= */
+        .contact-bar{background:linear-gradient(135deg,var(--accent),#c91f17);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:2px solid var(--gold);}
+        .contact-bar .left{display:flex;align-items:center;gap:10px;color:#fff;}
+        .contact-bar .left .ico{font-size:24px;}
+        .contact-bar .left .txt{font-size:13px;font-weight:600;opacity:.9;}
+        .contact-bar .left .txt strong{font-size:15px;font-weight:700;}
+        .contact-btn{background:#fff;color:var(--accent);border:none;padding:8px 18px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,.2);transition:transform .15s,box-shadow .15s;}
+        .contact-btn:hover{transform:scale(1.04);box-shadow:0 6px 18px rgba(0,0,0,.3);}
+        .contact-btn .wa{font-size:18px;}
+
+        /* ======= FİLTRE PANELİ ======= */
+        .filter-panel{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;}
+        .ff{display:flex;flex-direction:column;gap:3px;min-width:80px;flex:1 1 auto;}
+        .ff label{font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);font-weight:600;}
+        .ff select,.ff input{background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:5px 6px;font-size:11px;outline:none;width:100%;}
+        .ff-range{display:flex;gap:3px;}.ff-range input{width:60px;}
+        .ff-check{flex-direction:row;align-items:center;gap:4px;flex:0 1 auto;}
+        .ff-check label{text-transform:none;font-size:11px;}
+
+        /* ======= SAYFALAR ======= */
+        .page{display:none;min-height:70vh;}
+        .page.active{display:block;}
+        .page-inner{padding:12px 12px 16px;max-width:1320px;margin:0 auto;}
+
+        /* ======= BÖLÜM BAŞLIĞI ======= */
+        .sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap;}
+        .sh h2{font-size:17px;}
+        .sh select{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:11px;}
+
+        /* ======= VIP BÖLÜMÜ ======= */
+        #vipSection{margin-bottom:16px;}
+        .vip-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;}
+        .vip-row .card{min-width:220px;max-width:220px;}
+
+        /* ======= GRID ======= */
+        .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;}
+        .empty{text-align:center;padding:40px 12px;color:var(--text-dim);}
+        .empty .big{font-size:34px;margin-bottom:6px;}
+
+        /* ======= KART ======= */
+        .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow);transition:transform .15s,border-color .2s;cursor:default;}
+        .card:active{transform:scale(.98);}
+        .card.vip{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),var(--shadow);}
+        .card-img{height:160px;background-size:cover;background-position:center;position:relative;background-color:var(--surface-2);cursor:pointer;}
+        .badge-vip{position:absolute;top:6px;left:6px;background:var(--gold);color:#1A1300;font-weight:700;font-size:9px;padding:2px 6px;border-radius:4px;z-index:2;}
+        .badge-cond{position:absolute;bottom:6px;left:6px;background:rgba(10,10,10,.6);color:#fff;font-size:9px;font-weight:600;padding:2px 6px;border-radius:4px;backdrop-filter:blur(4px);z-index:2;}
+        .badge-price-type{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.7);color:#fff;font-size:8px;font-weight:600;padding:2px 6px;border-radius:4px;backdrop-filter:blur(4px);z-index:2;}
+        .photo-count{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;font-size:9px;padding:2px 8px;border-radius:12px;z-index:2;}
+        .card-body{padding:10px 12px 8px;display:flex;flex-direction:column;gap:4px;flex:1;}
+        .card-title{font-size:14px;font-weight:700;line-height:1.2;}
+        .card-price{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:20px;color:var(--accent);}
+        .card-price.negotiable{color:var(--green);}
+        .card-price .price-type{font-size:11px;font-weight:400;color:var(--text-dim);}
+        .card-specs{display:flex;flex-wrap:wrap;gap:3px;font-size:10px;color:var(--text-dim);}
+        .card-specs span{background:var(--surface-2);border:1px solid var(--border);padding:1px 5px;border-radius:4px;}
+        .card-desc{font-size:11px;color:var(--text-dim);line-height:1.4;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+        .card-foot{display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);padding-top:3px;border-top:1px solid var(--border);margin-top:4px;}
+        .card-actions{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--border);}
+        .card-action-btn{display:flex;align-items:center;justify-content:center;gap:4px;padding:5px 10px;border-radius:6px;font-size:10px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--surface-2);transition:all .15s;flex:1;min-width:50px;}
+        .card-action-btn:active{transform:scale(.95);}
+        .card-action-btn.like{background:var(--surface-2);color:var(--text-dim);}
+        .card-action-btn.like.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+        .card-action-btn.edit{background:var(--gold-bg);border-color:var(--gold);color:#8B6B00;}
+        .card-action-btn.delete{background:#FFEBEE;border-color:#EF5350;color:#C62828;}
+        .card-action-btn.call{background:var(--green-bg);border-color:var(--green);color:var(--green);}
+        .card-action-btn.chat{background:var(--surface-2);border-color:var(--border);}
+        .btn-call,.btn-chat{display:none;}
+
+        /* ======= FOTOĞRAF SLAYT ======= */
+        .slider-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:999;display:none;align-items:center;justify-content:center;flex-direction:column;padding:20px;}
+        .slider-overlay.active{display:flex;}
+        .slider-overlay .close-slider{position:absolute;top:20px;right:30px;color:#fff;font-size:36px;cursor:pointer;z-index:1001;background:none;border:none;font-weight:300;}
+        .slider-overlay .close-slider:hover{transform:scale(1.2);}
+        .slider-container{position:relative;width:100%;max-width:800px;max-height:80vh;display:flex;align-items:center;justify-content:center;}
+        .slider-container img{max-width:100%;max-height:80vh;object-fit:contain;border-radius:8px;box-shadow:0 0 40px rgba(0,0,0,.6);}
+        .slider-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.15);color:#fff;border:none;width:48px;height:48px;border-radius:50%;font-size:24px;cursor:pointer;transition:background .2s;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+        .slider-nav:hover{background:rgba(255,255,255,.3);}
+        .slider-nav.prev{left:10px;}
+        .slider-nav.next{right:10px;}
+        .slider-counter{position:absolute;bottom:-40px;color:#fff;font-size:14px;font-weight:500;letter-spacing:1px;}
+
+        /* ======= FAB ======= */
+        .fab{position:fixed;bottom:calc(var(--nav-h) + 12px);right:14px;width:48px;height:48px;border-radius:50%;background:var(--accent);color:var(--accent-ink);border:none;font-size:24px;font-weight:300;box-shadow:0 6px 18px -4px rgba(226,35,26,.5);cursor:pointer;z-index:50;display:flex;align-items:center;justify-content:center;line-height:0;transition:transform .15s;}
+        .fab:active{transform:scale(.9);}
+
+        /* ======= ALT NAV ======= */
+        .bottom-nav{position:fixed;bottom:0;left:0;right:0;height:var(--nav-h);background:color-mix(in srgb,var(--surface) 96%,transparent);backdrop-filter:blur(16px);border-top:1px solid var(--border);display:flex;z-index:60;}
+        .bnav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:none;background:transparent;cursor:pointer;color:var(--text-dim);font-size:9px;font-weight:600;transition:color .15s;position:relative;padding:4px 0;}
+        .bnav-btn .ico{font-size:18px;line-height:1;}
+        .bnav-btn.active{color:var(--accent);}
+        .bnav-badge{position:absolute;top:4px;right:calc(50% - 14px);background:var(--accent);color:#fff;border-radius:999px;font-size:8px;font-weight:700;min-width:14px;height:14px;line-height:14px;text-align:center;padding:0 2px;}
+
+        /* ======= MODALLAR ======= */
+        .modal-overlay{position:fixed;inset:0;background:rgba(8,8,10,.55);z-index:100;display:flex;align-items:center;justify-content:center;padding:12px;backdrop-filter:blur(3px);}
+        .modal{background:var(--surface);border-radius:14px;max-width:560px;width:100%;max-height:90vh;overflow-y:auto;padding:18px;box-shadow:var(--shadow);border:1px solid var(--border);}
+        .modal h3{font-size:19px;margin-bottom:3px;}
+        .modal .sub{color:var(--text-dim);font-size:12px;margin-bottom:12px;}
+        .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+        .form-field{display:flex;flex-direction:column;gap:3px;}
+        .form-field.full{grid-column:1/-1;}
+        .form-field label{font-size:10px;font-weight:600;color:var(--text-dim);}
+        .form-field input,.form-field select,.form-field textarea{background:var(--surface-2);border:1px solid var(--border);border-radius:7px;padding:7px 9px;font-size:12px;outline:none;width:100%;}
+        .form-field select{appearance:auto;}
+        .form-field textarea{resize:vertical;min-height:50px;}
+        .image-drop{grid-column:1/-1;border:2px dashed var(--border);border-radius:9px;padding:10px;text-align:center;cursor:pointer;color:var(--text-dim);font-size:11px;background:var(--surface-2);}
+        .image-drop:hover{border-color:var(--accent);}
+        .img-preview{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;grid-column:1/-1;}
+        .img-preview .thumb{width:70px;height:70px;border-radius:8px;background-size:cover;background-position:center;border:2px solid var(--border);position:relative;cursor:pointer;transition:transform .15s;}
+        .img-preview .thumb:hover{transform:scale(1.05);border-color:var(--accent);}
+        .img-preview .thumb button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:var(--accent);color:#fff;font-size:10px;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.3);}
+        .img-preview .thumb .thumb-index{position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,.7);color:#fff;font-size:8px;padding:1px 6px;border-radius:10px;}
+        .vip-check{grid-column:1/-1;display:flex;align-items:center;gap:6px;background:var(--gold-bg);border:1px solid var(--gold);border-radius:7px;padding:7px 9px;font-size:12px;font-weight:600;cursor:pointer;}
+        .vip-check input{cursor:pointer;}
+        .vip-payment-info{grid-column:1/-1;background:var(--green-bg);border:1px solid var(--green);border-radius:7px;padding:12px;display:none;}
+        .vip-payment-info.show{display:block;}
+        .vip-payment-info h4{font-size:13px;color:var(--green);margin-bottom:6px;}
+        .vip-payment-info p{font-size:11px;color:var(--text-dim);margin:3px 0;}
+        .vip-payment-info .form-field{margin-top:6px;}
+        .modal-footer{display:flex;gap:7px;justify-content:flex-end;margin-top:12px;}
+        .btn-primary{background:var(--accent);color:var(--accent-ink);border:none;padding:8px 16px;border-radius:7px;font-weight:700;cursor:pointer;font-size:12px;}
+        .btn-primary:disabled{opacity:.5;cursor:not-allowed;}
+        .btn-secondary{background:transparent;color:var(--text-dim);border:1px solid var(--border);padding:8px 14px;border-radius:7px;font-weight:600;cursor:pointer;font-size:12px;}
+        .btn-success{background:var(--green);color:#fff;border:none;padding:8px 16px;border-radius:7px;font-weight:700;cursor:pointer;font-size:12px;}
+        .confirm-modal{max-width:300px;text-align:center;}
+        .confirm-modal p{margin:4px 0 14px;font-size:13px;color:var(--text);}
+
+        /* ======= MESAJLAR SAYFASI ======= */
+        .msg-layout{display:flex;height:calc(100vh - 110px);min-height:350px;}
+        .conv-list{width:260px;flex-shrink:0;border-right:1px solid var(--border);overflow-y:auto;}
+        .conv-item{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s;}
+        .conv-item:active,.conv-item.active{background:var(--surface-2);}
+        .conv-thumb{width:40px;height:40px;border-radius:8px;background-size:cover;background-position:center;background-color:var(--surface-2);flex-shrink:0;border:1px solid var(--border);}
+        .conv-info{flex:1;min-width:0;}
+        .conv-title{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .conv-preview{font-size:10px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+        .conv-time{font-size:10px;color:var(--text-dim);flex-shrink:0;}
+        .chat-area{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+        .chat-area-header{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+        .chat-area-header .thumb{width:38px;height:38px;border-radius:8px;background-size:cover;background-position:center;background-color:var(--surface-2);border:1px solid var(--border);}
+        .chat-area-header .info h4{font-size:13px;font-weight:700;}
+        .chat-area-header .info p{font-size:11px;color:var(--text-dim);margin:1px 0 0;}
+        .chat-messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px;}
+        .bubble{max-width:80%;padding:7px 10px;border-radius:12px;font-size:12px;line-height:1.35;}
+        .bubble .meta{font-size:9px;opacity:.6;margin-top:2px;}
+        .bubble.me{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:3px;}
+        .bubble.them{align-self:flex-start;background:var(--surface-2);border:1px solid var(--border);border-bottom-left-radius:3px;}
+        .chat-empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text-dim);font-size:12px;gap:8px;}
+        .chat-empty-state .ico{font-size:32px;}
+        .chat-input-row{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--border);}
+        .chat-input-row input{flex:1;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:8px 12px;outline:none;font-size:12px;}
+        .chat-input-row button{background:var(--accent);color:var(--accent-ink);border:none;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:14px;flex-shrink:0;}
+        .chat-input-row button:active{transform:scale(.92);}
+        .conv-empty{padding:30px 16px;text-align:center;color:var(--text-dim);font-size:12px;}
+        .conv-empty .ico{font-size:28px;margin-bottom:6px;}
+        @media(max-width:640px){
+          .msg-layout{height:auto;flex-direction:column;min-height:300px;}
+          .conv-list{width:100%;height:180px;border-right:none;border-bottom:1px solid var(--border);}
+          .chat-area{height:calc(100vh - 330px);min-height:220px;}
+          .slider-nav{width:36px;height:36px;font-size:18px;}
+          .slider-nav.prev{left:5px;}
+          .slider-nav.next{right:5px;}
+          .grid{grid-template-columns:1fr;}
+          .card-action-btn{font-size:9px;padding:4px 6px;}
+        }
+
+        /* ======= HESAP SAYFASI ======= */
+        .account-wrap{max-width:700px;margin:0 auto;}
+        .profile-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow);margin-bottom:16px;}
+        .avatar{width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--gold));display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:#fff;flex-shrink:0;cursor:pointer;transition:opacity .15s;}
+        .avatar:active{opacity:.8;}
+        .profile-info{flex:1;}
+        .profile-name{font-size:18px;font-weight:700;display:flex;align-items:center;gap:6px;}
+        .profile-meta{font-size:11px;color:var(--text-dim);margin-top:2px;}
+        .stats-row{display:flex;gap:8px;margin-top:10px;}
+        .stat{background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:6px 12px;text-align:center;flex:1;}
+        .stat .n{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent);}
+        .stat .l{font-size:9px;color:var(--text-dim);margin-top:1px;}
+        .section-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text-dim);margin-bottom:8px;}
+        .profile-edit-form{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:16px;display:flex;flex-direction:column;gap:10px;}
+
+        /* ======= FAVORİLER SAYFASI ======= */
+        .favs-wrap{max-width:1320px;margin:0 auto;}
+
+        /* ======= TOAST ======= */
+        .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.85);color:#fff;padding:10px 20px;border-radius:8px;font-size:12px;font-weight:500;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center;}
+        .toast.show{opacity:1;}
+    </style>
+</head>
+<body>
+<div id="app">
+
+    <!-- GİRİŞ ANİMASYONU -->
+    <div id="introAnim">
+        <div class="flash"></div>
+        <svg class="bolt" viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 2 L10 44 L26 44 L18 78 L52 32 L34 32 Z" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>
+        <div class="anim-wordmark">MCQUEEN</div>
+        <div class="anim-track"></div>
+        <svg class="racecar" width="120" height="46" viewBox="0 0 120 46">
+            <g class="trail">
+                <rect x="0" y="30" width="34" height="3" rx="1.5" fill="#FF5A45" opacity=".55"/>
+                <rect x="6" y="22" width="24" height="3" rx="1.5" fill="#FF5A45" opacity=".35"/>
+            </g>
+            <g transform="translate(30,0)">
+                <path d="M4 30 L14 14 Q22 7 40 7 L58 7 Q68 7 72 18 L78 30 Z" fill="#E2231A" stroke="#9c0f08" stroke-width="1.5"/>
+                <rect x="22" y="11" width="26" height="13" rx="4" fill="#FFE9A8" opacity=".85"/>
+                <rect x="2" y="28" width="78" height="6" rx="3" fill="#B71B12"/>
+                <circle cx="20" cy="38" r="8" fill="#161616"/><circle cx="20" cy="38" r="3" fill="#888"/>
+                <circle cx="64" cy="38" r="8" fill="#161616"/><circle cx="64" cy="38" r="3" fill="#888"/>
+                <rect x="74" y="20" width="6" height="10" rx="2" fill="#FFD23C"/>
+            </g>
+        </svg>
+    </div>
+
+    <!-- ÜST NAV -->
+    <header class="top-nav" id="topNav">
+        <div class="logo" id="logoBtn">MCQUEEN<span class="stripe"></span></div>
+        <div class="searchbar">
+            <span style="font-size:12px;">🔍</span>
+            <input id="searchInput" placeholder="Ara…">
+            <button class="filter-btn" id="filterToggleBtn"><span>⚙️</span> Filtre</button>
+        </div>
+        <button class="theme-toggle" id="themeToggleBtn"><span class="puck" id="themePuck">☀️</span></button>
+    </header>
+
+    <!-- İLETİŞİM ÇUBUĞU -->
+    <div id="contactBar" class="contact-bar">
+        <div class="left">
+            <span class="ico">📞</span>
+            <div class="txt"><strong>İletişim</strong> · 7/24 destek</div>
+        </div>
+        <button class="contact-btn" id="contactWhatsAppBtn">
+            <span class="wa">💬</span> WhatsApp
+        </button>
+    </div>
+
+    <!-- FİLTRE PANELİ -->
+    <div class="filter-panel hidden" id="filterPanel">
+        <div class="ff">
+            <label>Marka</label>
+            <select id="f_brand">
+                <option value="">Hepsi</option>
+            </select>
+        </div>
+        <div class="ff">
+            <label>Model</label>
+            <select id="f_model">
+                <option value="">Hepsi</option>
+            </select>
+        </div>
+        <div class="ff">
+            <label>İl</label>
+            <select id="f_city">
+                <option value="">Hepsi</option>
+            </select>
+        </div>
+        <div class="ff">
+            <label>İlçe</label>
+            <select id="f_district">
+                <option value="">Hepsi</option>
+            </select>
+        </div>
+        <div class="ff"><label>Durum</label>
+            <select id="f_condition"><option value="">Hepsi</option><option>Yeni</option><option>İkinci el</option></select>
+        </div>
+        <div class="ff"><label>Yakıt</label>
+            <select id="f_fuel"><option value="">Hepsi</option><option>Benzin</option><option>Dizel</option><option>Gaz</option><option>Hibrit</option><option>Elektrik</option></select>
+        </div>
+        <div class="ff"><label>Vites</label>
+            <select id="f_trans"><option value="">Hepsi</option><option>Manuel</option><option>Otomatik</option></select>
+        </div>
+        <div class="ff"><label>Fiyat (₼)</label><div class="ff-range"><input type="number" id="f_minP" placeholder="min"><input type="number" id="f_maxP" placeholder="max"></div></div>
+        <div class="ff"><label>Yıl</label><div class="ff-range"><input type="number" id="f_minY" placeholder="min"><input type="number" id="f_maxY" placeholder="max"></div></div>
+        <div class="ff ff-check"><input type="checkbox" id="f_vip"><label for="f_vip">VIP</label></div>
+        <button class="btn-secondary" id="clearFiltersBtn" style="height:28px;padding:4px 10px;font-size:10px;margin-top:auto;">Sıfırla</button>
+    </div>
+
+    <!-- ===== SAYFA: ANA SAYFA ===== -->
+    <div class="page active" id="page-home">
+        <div class="page-inner">
+            <div id="vipSection" class="hidden">
+                <div class="sh"><h2>🏁 VIP ilanlar</h2></div>
+                <div class="vip-row" id="vipRow"></div>
+            </div>
+            <div class="sh">
+                <h2 id="listTitle">Tüm ilanlar</h2>
+                <select id="sortSelect">
+                    <option value="newest">En yeni</option>
+                    <option value="priceAsc">Fiyat ↑</option>
+                    <option value="priceDesc">Fiyat ↓</option>
+                    <option value="yearDesc">Yıl yeni→eski</option>
+                </select>
+            </div>
+            <div class="grid" id="grid"></div>
+            <div class="empty hidden" id="emptyState">
+                <div class="big">🚗💨</div>
+                <div id="emptyText">Henüz ilan yok. + butonundan ilkini ekle!</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SAYFA: MESAJLAR ===== -->
+    <div class="page" id="page-messages">
+        <div class="msg-layout">
+            <div class="conv-list" id="convList"></div>
+            <div class="chat-area" id="chatArea">
+                <div class="chat-empty-state" id="chatEmptyState">
+                    <div class="ico">💬</div>
+                    <div>Sohbet seçin</div>
+                </div>
+                <div class="chat-area-header hidden" id="chatAreaHeader">
+                    <div class="thumb" id="chatHeaderThumb"></div>
+                    <div class="info">
+                        <h4 id="chatHeaderTitle"></h4>
+                        <p id="chatHeaderSub"></p>
+                    </div>
+                </div>
+                <div class="chat-messages hidden" id="chatMessages"></div>
+                <form class="chat-input-row hidden" id="chatInputRow">
+                    <input type="text" id="chatInput" placeholder="Mesaj yazın…" autocomplete="off">
+                    <button type="submit">➤</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SAYFA: FAVORİLER ===== -->
+    <div class="page" id="page-favs">
+        <div class="page-inner favs-wrap">
+            <div class="sh"><h2>♥ Beğenilenler</h2></div>
+            <div class="grid" id="favGrid"></div>
+            <div class="empty hidden" id="favEmpty">
+                <div class="big">🤍</div>
+                <div>Henüz beğendiğiniz ilan yok.<br>İlanın altındaki kalp ikonuna bas!</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SAYFA: HESAP ===== -->
+    <div class="page" id="page-account">
+        <div class="page-inner account-wrap">
+            <div class="profile-card">
+                <div class="avatar" id="avatarBtn" title="Fotoğraf yükle">
+                    <span id="avatarInitials">?</span>
+                    <img id="avatarImg" style="display:none;width:60px;height:60px;border-radius:50%;object-fit:cover;position:absolute;" alt="">
+                </div>
+                <div class="profile-info">
+                    <div class="profile-name" id="profileName">—</div>
+                    <div class="profile-meta" id="profileMeta">Üye</div>
+                    <div class="stats-row">
+                        <div class="stat"><div class="n" id="statListings">0</div><div class="l">İlan</div></div>
+                        <div class="stat"><div class="n" id="statFavs">0</div><div class="l">Beğenilen</div></div>
+                        <div class="stat"><div class="n" id="statChats">0</div><div class="l">Sohbet</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-edit-form">
+                <div class="section-lbl">Profil bilgileri</div>
+                <div class="form-field">
+                    <label>Ad Soyad</label>
+                    <input type="text" id="acc_name" placeholder="Adınız">
+                </div>
+                <div class="form-field">
+                    <label>Telefon</label>
+                    <input type="tel" id="acc_phone" placeholder="+90 5…">
+                </div>
+                <div class="form-field">
+                    <label>İl</label>
+                    <select id="acc_city"></select>
+                </div>
+                <div class="form-field">
+                    <label>İlçe</label>
+                    <select id="acc_district"></select>
+                </div>
+                <input type="file" id="acc_avatarFile" accept="image/*" style="display:none;">
+                <button class="btn-primary" id="saveProfileBtn" style="align-self:flex-start;font-size:12px;padding:6px 14px;">Kaydet</button>
+            </div>
+
+            <div class="section-lbl">Benim ilanlarım</div>
+            <div class="grid" id="myListingsGrid"></div>
+            <div class="empty hidden" id="myListingsEmpty">
+                <div class="big">📋</div>
+                <div>Henüz ilan yayınlamadın.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FAB -->
+    <button class="fab" id="addBtn" title="Yeni ilan">+</button>
+
+    <!-- ALT NAV -->
+    <nav class="bottom-nav">
+        <button class="bnav-btn active" data-tab="home" id="tab-home">
+            <span class="ico">🏠</span>İlanlar
+        </button>
+        <button class="bnav-btn" data-tab="messages" id="tab-messages">
+            <span class="ico">💬</span>Mesajlar
+            <span class="bnav-badge hidden" id="msgBadge"></span>
+        </button>
+        <button class="bnav-btn" data-tab="favs" id="tab-favs">
+            <span class="ico">♥</span>Beğenilenler
+            <span class="bnav-badge hidden" id="favBadge"></span>
+        </button>
+        <button class="bnav-btn" data-tab="account" id="tab-account">
+            <span class="ico">👤</span>Hesabım
+        </button>
+    </nav>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast"></div>
+
+    <!-- FOTOĞRAF SLAYT OVERLAY -->
+    <div class="slider-overlay" id="sliderOverlay">
+        <button class="close-slider" id="closeSlider">✕</button>
+        <div class="slider-container">
+            <button class="slider-nav prev" id="sliderPrev">‹</button>
+            <img id="sliderImage" src="" alt="Fotoğraf">
+            <button class="slider-nav next" id="sliderNext">›</button>
+        </div>
+        <div class="slider-counter" id="sliderCounter">1 / 1</div>
+    </div>
+
+    <!-- MODAL: İlan ekle/düzenle -->
+    <div class="modal-overlay hidden" id="addModal">
+        <div class="modal">
+            <h3 id="addModalTitle">Yeni ilan</h3>
+            <div class="sub" id="addModalSub">Bilgileri doldur — ilan hemen pazarda görünecek.</div>
+            <form id="addForm">
+                <div class="form-grid">
+                    <div class="form-field full">
+                        <label>Marka</label>
+                        <select id="in_brand" required>
+                            <option value="">Seçin…</option>
+                        </select>
+                    </div>
+                    <div class="form-field full">
+                        <label>Model</label>
+                        <select id="in_model" required>
+                            <option value="">Önce marka seçin</option>
+                        </select>
+                    </div>
+                    <div class="form-field full">
+                        <label>Fiyat</label>
+                        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                            <input type="number" id="in_price" min="0" placeholder="Fiyat ₼" style="flex:1;min-width:100px;">
+                            <label style="font-size:11px;font-weight:400;display:flex;align-items:center;gap:4px;color:var(--text);">
+                                <input type="checkbox" id="in_price_negotiable"> Pazarlık
+                            </label>
+                        </div>
+                    </div>
+                    <div class="image-drop full" id="imageDrop">
+                        📷 Fotoğraf seç veya sürükle (En fazla 5 fotoğraf)
+                        <input type="file" id="in_images" accept="image/*" multiple style="display:none;">
+                    </div>
+                    <div class="img-preview" id="imagePreview"></div>
+                    <div class="form-field"><label>Durum</label>
+                        <select id="in_condition"><option>İkinci el</option><option>Yeni</option></select>
+                    </div>
+                    <div class="form-field"><label>Yıl</label><select id="in_year" required></select></div>
+                    <div class="form-field"><label>Kilometre</label><input type="number" id="in_mileage" min="0" required></div>
+                    <div class="form-field"><label>Yakıt</label>
+                        <select id="in_fuel"><option>Benzin</option><option>Dizel</option><option>Gaz</option><option>Hibrit</option><option>Elektrik</option></select>
+                    </div>
+                    <div class="form-field"><label>Vites</label>
+                        <select id="in_trans"><option>Manuel</option><option>Otomatik</option></select>
+                    </div>
+                    <div class="form-field">
+                        <label>İl</label>
+                        <select id="in_city" required></select>
+                    </div>
+                    <div class="form-field">
+                        <label>İlçe</label>
+                        <select id="in_district" required>
+                            <option value="">Önce il seçin</option>
+                        </select>
+                    </div>
+                    <div class="form-field full"><label>Telefon</label><input type="tel" id="in_phone" placeholder="+90 5.." required></div>
+                    <div class="form-field full"><label>Açıklama</label>
+                        <textarea id="in_desc" placeholder="Otomobil hakkında…"></textarea>
+                    </div>
+
+                    <!-- VIP Checkbox -->
+                    <label class="vip-check" id="vipCheckLabel">
+                        <input type="checkbox" id="in_vip">
+                        ⭐ VIP — aramalarda ve VIP bölümde öne çık
+                    </label>
+
+                    <!-- VIP Ödeme Bilgileri - VIP işaretlendiğinde gösterilir -->
+                    <div class="vip-payment-info" id="vipPaymentInfo">
+                        <h4>💳 VIP ödeme bilgileri</h4>
+                        <p>VIP ilan için ödeme gereklidir. Kart bilgilerinizi girin:</p>
+                        <div class="form-field">
+                            <label>Kart numarası</label>
+                            <input type="text" id="in_card_number" placeholder="1234 5678 9012 3456" maxlength="19">
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                            <div class="form-field">
+                                <label>Son kullanma tarihi</label>
+                                <input type="text" id="in_card_expiry" placeholder="AA/YY" maxlength="5">
+                            </div>
+                            <div class="form-field">
+                                <label>CVV</label>
+                                <input type="text" id="in_card_cvv" placeholder="***" maxlength="4">
+                            </div>
+                        </div>
+                        <div class="form-field">
+                            <label>Kart sahibi</label>
+                            <input type="text" id="in_card_holder" placeholder="Ad Soyad">
+                        </div>
+                        <button type="button" class="btn-success" id="payVipBtn" style="margin-top:8px;width:100%;">💳 Ödeme yap</button>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" id="cancelAddBtn">İptal</button>
+                    <button type="submit" class="btn-primary" id="addSubmitBtn">Yayınla</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: İsim sorusu -->
+    <div class="modal-overlay hidden" id="nameModal">
+        <div class="modal" style="max-width:340px;">
+            <h3>Adın ne?</h3>
+            <div class="sub">Mesajlaşmak için adını gir.</div>
+            <form id="nameForm">
+                <div class="form-field full"><input type="text" id="in_myName" placeholder="Adınız" required></div>
+                <div class="modal-footer"><button type="submit" class="btn-primary">Devam et</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Onay -->
+    <div class="modal-overlay hidden" id="confirmModal">
+        <div class="modal confirm-modal">
+            <p id="confirmMsg">Emin misiniz?</p>
+            <div class="modal-footer" style="justify-content:center;">
+                <button type="button" class="btn-secondary" id="confirmNo">Hayır</button>
+                <button type="button" class="btn-primary" id="confirmYes">Evet, sil</button>
+            </div>
+        </div>
+    </div>
+
+</div><!-- #app -->
+<script>
+    (function(){
+    "use strict";
+
+    // ===== FIREBASE (Devre dışı - LocalStorage kullanıyor) =====
+    const USE_FIREBASE = false;
+
+    // ===== TÜRKİYE İLLERİ VE İLÇELERİ =====
+    const TURKEY_CITIES = {
+        "Adana": ["Aladağ", "Ceyhan", "Çukurova", "Feke", "İmamoğlu", "Karaisalı", "Karataş", "Kozan", "Pozantı", "Saimbeyli", "Sarıçam", "Seyhan", "Tufanbeyli", "Yumurtalık", "Yüreğir"],
+        "Adıyaman": ["Besni", "Çelikhan", "Gerger", "Gölbaşı", "Kahta", "Merkez", "Samsat", "Sincik", "Tut"],
+        "Afyonkarahisar": ["Başmakçı", "Bayat", "Bolvadin", "Çay", "Çobanlar", "Dazkırı", "Dinar", "Emirdağ", "Evciler", "Hocalar", "İhsaniye", "İscehisar", "Kızılören", "Merkez", "Sandıklı", "Sinanpaşa", "Sultandağı", "Şuhut"],
+        "Ağrı": ["Diyadin", "Doğubayazıt", "Eleşkirt", "Hamur", "Merkez", "Patnos", "Taşlıçay", "Tutak"],
+        "Aksaray": ["Ağaçören", "Eskil", "Gülağaç", "Güzelyurt", "Merkez", "Ortaköy", "Sarıyahşi"],
+        "Amasya": ["Göynücek", "Gümüşhacıköy", "Hamamözü", "Merkez", "Merzifon", "Suluova", "Taşova"],
+        "Ankara": ["Akyurt", "Altındağ", "Ayaş", "Bala", "Beypazarı", "Çamlıdere", "Çankaya", "Çubuk", "Elmadağ", "Etimesgut", "Evren", "Gölbaşı", "Güdül", "Haymana", "Kalecik", "Kazan", "Keçiören", "Kızılcahamam", "Mamak", "Nallıhan", "Polatlı", "Pursaklar", "Sincan", "Şereflikoçhisar", "Yenimahalle", "Yenice"],
+        "Antalya": ["Akseki", "Aksu", "Alanya", "Demre", "Döşemealtı", "Elmalı", "Finike", "Gazipaşa", "Gündoğmuş", "İbradı", "Kaş", "Kemer", "Kepez", "Konyaaltı", "Korkuteli", "Kumluca", "Manavgat", "Muratpaşa", "Serik", "Seydikemer"],
+        "Ardahan": ["Çıldır", "Damal", "Göle", "Hanak", "Merkez", "Posof"],
+        "Artvin": ["Ardanuç", "Arhavi", "Borçka", "Hopa", "Merkez", "Murgul", "Şavşat", "Yusufeli"],
+        "Aydın": ["Bozdoğan", "Buharkent", "Çine", "Didim", "Efeler", "Germencik", "İncirliova", "Karacasu", "Karpuzlu", "Koçarlı", "Köşk", "Kuşadası", "Kuyucak", "Nazilli", "Söke", "Sultanhisar", "Yenipazar"],
+        "Balıkesir": ["Altıeylül", "Ayvalık", "Balya", "Bandırma", "Bigadiç", "Burhaniye", "Dursunbey", "Edremit", "Erdek", "Gömeç", "Gönen", "Havran", "İvrindi", "Karesi", "Kepsut", "Manyas", "Marmara", "Savaştepe", "Sındırgı", "Susurluk"],
+        "Bartın": ["Amasra", "Kurucaşile", "Merkez", "Ulus"],
+        "Batman": ["Beşiri", "Gercüş", "Hasankeyf", "Kozluk", "Merkez", "Sason"],
+        "Bayburt": ["Aydıntepe", "Demirözü", "Merkez"],
+        "Bilecik": ["Bozüyük", "Gölpazarı", "İnhisar", "Merkez", "Osmaneli", "Pazaryeri", "Söğüt", "Yenipazar"],
+        "Bingöl": ["Adaklı", "Genç", "Karlıova", "Kiğı", "Merkez", "Solhan", "Yayladere", "Yedisu"],
+        "Bitlis": ["Adilcevaz", "Ahlat", "Güroymak", "Hizan", "Merkez", "Mutki", "Tatvan"],
+        "Bolu": ["Dörtdivan", "Gerede", "Göynük", "Kıbrıscık", "Mengen", "Merkez", "Mudurnu", "Seben", "Yeniçağa"],
+        "Burdur": ["Ağlasun", "Altınyayla", "Bucak", "Çavdır", "Çeltikçi", "Gölhisar", "Karamanlı", "Kemer", "Merkez", "Tefenni", "Yeşilova"],
+        "Bursa": ["Büyükorhan", "Gemlik", "Gürsu", "Harmancık", "İnegöl", "İznik", "Karacabey", "Keles", "Kestel", "Mudanya", "Mustafakemalpaşa", "Nilüfer", "Orhaneli", "Orhangazi", "Osmangazi", "Yenişehir", "Yıldırım"],
+        "Çanakkale": ["Ayvacık", "Bayramiç", "Biga", "Bozcaada", "Çan", "Eceabat", "Ezine", "Gelibolu", "Gökçeada", "Lapseki", "Merkez", "Yenice"],
+        "Çankırı": ["Atkaracalar", "Bayramören", "Çerkeş", "Eldivan", "Ilgaz", "Kızılırmak", "Korgun", "Kurşunlu", "Merkez", "Orta", "Şabanözü", "Yapraklı"],
+        "Çorum": ["Alaca", "Bayat", "Boğazkale", "Dodurga", "İskilip", "Kargı", "Laçin", "Mecitözü", "Merkez", "Oğuzlar", "Ortaköy", "Osmancık", "Sungurlu", "Uğurludağ"],
+        "Denizli": ["Acıpayam", "Babadağ", "Baklan", "Bekilli", "Beyağaç", "Bozkurt", "Buldan", "Çal", "Çameli", "Çardak", "Çivril", "Güney", "Honaz", "Kale", "Merkez", "Pamukkale", "Sarayköy", "Serinhisar", "Tavas"],
+        "Diyarbakır": ["Bağlar", "Bismil", "Çermik", "Çınar", "Çüngüş", "Dicle", "Eğil", "Ergani", "Hani", "Hazro", "Kayapınar", "Kocaköy", "Kulp", "Lice", "Silvan", "Sur", "Yenişehir"],
+        "Düzce": ["Akçakoca", "Cumayeri", "Çilimli", "Gölyaka", "Gümüşova", "Kaynaşlı", "Merkez", "Yığılca"],
+        "Edirne": ["Enez", "Havsa", "İpsala", "Keşan", "Lalapaşa", "Meriç", "Merkez", "Pehlivanköy", "Süloğlu", "Uzunköprü"],
+        "Elazığ": ["Ağın", "Alacakaya", "Arıcak", "Baskil", "Karakoçan", "Keban", "Kovancılar", "Maden", "Merkez", "Palu", "Sivrice"],
+        "Erzincan": ["Çayırlı", "İliç", "Kemah", "Kemaliye", "Merkez", "Otlukbeli", "Refahiye", "Tercan", "Üzümlü"],
+        "Erzurum": ["Aşkale", "Aziziye", "Çat", "Hınıs", "Horasan", "İspir", "Karaçoban", "Karayazı", "Köprüköy", "Merkez", "Oltu", "Olur", "Palandöken", "Pasinler", "Pazaryolu", "Şenkaya", "Tekman", "Tortum", "Uzundere", "Yakutiye"],
+        "Eskişehir": ["Alpu", "Beylikova", "Çifteler", "Günyüzü", "Han", "İnönü", "Mahmudiye", "Mihalgazi", "Mihalıççık", "Merkez", "Odunpazarı", "Sarıcakaya", "Seyitgazi", "Sivrihisar", "Tepebaşı"],
+        "Gaziantep": ["Araban", "İslahiye", "Karkamış", "Nizip", "Nurdağı", "Oğuzeli", "Şahinbey", "Şehitkamil", "Yavuzeli"],
+        "Giresun": ["Alucra", "Bulancak", "Çamoluk", "Çanakçı", "Dereli", "Doğankent", "Espiye", "Eynesil", "Görele", "Güce", "Keşap", "Merkez", "Piraziz", "Şebinkarahisar", "Tirebolu", "Yağlıdere"],
+        "Gümüşhane": ["Kelkit", "Köse", "Kürtün", "Merkez", "Şiran", "Torul"],
+        "Hakkari": ["Çukurca", "Derecik", "Merkez", "Şemdinli", "Yüksekova"],
+        "Hatay": ["Altınözü", "Antakya", "Arsuz", "Belen", "Defne", "Dörtyol", "Erzin", "Hassa", "İskenderun", "Kırıkhan", "Kumlu", "Payas", "Reyhanlı", "Samandağ", "Yayladağı"],
+        "Iğdır": ["Aralık", "Karakoyunlu", "Merkez", "Tuzluca"],
+        "Isparta": ["Aksu", "Atabey", "Eğirdir", "Gelendost", "Gönen", "Keçiborlu", "Merkez", "Senirkent", "Sütçüler", "Şarkikaraağaç", "Uluborlu", "Yalvaç", "Yenişarbademli"],
+        "İstanbul": ["Adalar", "Arnavutköy", "Ataşehir", "Avcılar", "Bağcılar", "Bahçelievler", "Bakırköy", "Başakşehir", "Bayrampaşa", "Beşiktaş", "Beykoz", "Beylikdüzü", "Beyoğlu", "Büyükçekmece", "Çatalca", "Çekmeköy", "Esenler", "Esenyurt", "Eyüpsultan", "Fatih", "Gaziosmanpaşa", "Güngören", "Kadıköy", "Kağıthane", "Kartal", "Küçükçekmece", "Maltepe", "Pendik", "Sancaktepe", "Sarıyer", "Silivri", "Sultanbeyli", "Sultangazi", "Şile", "Şişli", "Tuzla", "Ümraniye", "Üsküdar", "Zeytinburnu"],
+        "İzmir": ["Aliağa", "Balçova", "Bayındır", "Bayraklı", "Bergama", "Beydağ", "Bornova", "Buca", "Çeşme", "Çiğli", "Dikili", "Foça", "Gaziemir", "Güzelbahçe", "Karabağlar", "Karaburun", "Karşıyaka", "Kemalpaşa", "Kınık", "Kiraz", "Konak", "Menderes", "Menemen", "Narlıdere", "Ödemiş", "Seferihisar", "Selçuk", "Tire", "Torbalı", "Urla"],
+        "Kahramanmaraş": ["Afşin", "Andırın", "Çağlayancerit", "Dulkadiroğlu", "Ekinözü", "Elbistan", "Göksun", "Nurhak", "Onikişubat", "Pazarcık", "Türkoğlu"],
+        "Karabük": ["Eflani", "Eskipazar", "Merkez", "Ovacık", "Safranbolu", "Yenice"],
+        "Karaman": ["Ayrancı", "Başyayla", "Ermenek", "Kazımkarabekir", "Merkez", "Sarıveliler"],
+        "Kars": ["Akyaka", "Arpaçay", "Digor", "Kağızman", "Merkez", "Sarıkamış", "Selim", "Susuz"],
+        "Kastamonu": ["Abana", "Ağlı", "Araç", "Azdavay", "Bozkurt", "Cide", "Çatalzeytin", "Daday", "Devrekani", "Doğanyurt", "Hanönü", "İhsangazi", "İnebolu", "Küre", "Merkez", "Pınarbaşı", "Seydiler", "Şenpazar", "Taşköprü", "Tosya"],
+        "Kayseri": ["Akkışla", "Bünyan", "Develi", "Felahiye", "Hacılar", "İncesu", "Kocasinan", "Melikgazi", "Özvatan", "Pınarbaşı", "Sarıoğlan", "Sarız", "Talas", "Tomarza", "Yahyalı", "Yeşilhisar"],
+        "Kırıkkale": ["Bahşili", "Balışeyh", "Çelebi", "Delice", "Karakeçili", "Keskin", "Merkez", "Sulakyurt", "Yahşihan"],
+        "Kırklareli": ["Babaeski", "Demirköy", "Kofçaz", "Lüleburgaz", "Merkez", "Pehlivanköy", "Pınarhisar", "Vize"],
+        "Kırşehir": ["Akçakent", "Akpınar", "Boztepe", "Çiçekdağı", "Kaman", "Merkez", "Mucur"],
+        "Kilis": ["Elbeyli", "Merkez", "Musabeyli", "Polateli"],
+        "Kocaeli": ["Başiskele", "Çayırova", "Darıca", "Derince", "Dilovası", "Gebze", "Gölcük", "İzmit", "Kandıra", "Karamürsel", "Kartepe", "Körfez"],
+        "Konya": ["Ahırlı", "Akören", "Akşehir", "Altınekin", "Beyşehir", "Bozkır", "Cihanbeyli", "Çeltik", "Çumra", "Derbent", "Derebucak", "Doğanhisar", "Emirgazi", "Ereğli", "Güneysınır", "Hadim", "Halkapınar", "Hüyük", "Ilgın", "Kadınhanı", "Karapınar", "Karatay", "Kulu", "Meram", "Sarayönü", "Selçuklu", "Seydişehir", "Taşkent", "Tuzlukçu", "Yalıhüyük", "Yunak"],
+        "Kütahya": ["Altıntaş", "Aslanapa", "Çavdarhisar", "Domaniç", "Dumlupınar", "Emet", "Gediz", "Hisarcık", "Merkez", "Pazarlar", "Simav", "Şaphane", "Tavşanlı"],
+        "Malatya": ["Akçadağ", "Arapgir", "Arguvan", "Battalgazi", "Darende", "Doğanşehir", "Doğanyol", "Hekimhan", "Kale", "Kuluncak", "Merkez", "Pötürge", "Yazıhan", "Yeşilyurt"],
+        "Manisa": ["Ahmetli", "Akhisar", "Alaşehir", "Demirci", "Gölmarmara", "Gördes", "Kırkağaç", "Köprübaşı", "Kula", "Merkez", "Salihli", "Sarıgöl", "Saruhanlı", "Selendi", "Soma", "Şehzadeler", "Turgutlu", "Yunusemre"],
+        "Mardin": ["Artuklu", "Dargeçit", "Derik", "Kızıltepe", "Mazıdağı", "Midyat", "Nusaybin", "Ömerli", "Savur", "Yeşilli"],
+        "Mersin": ["Akdeniz", "Anamur", "Aydıncık", "Bozyazı", "Çamlıyayla", "Erdemli", "Gülnar", "Mezitli", "Mut", "Silifke", "Tarsus", "Toroslar", "Yenişehir"],
+        "Muğla": ["Bodrum", "Dalaman", "Datça", "Fethiye", "Kavaklıdere", "Köyceğiz", "Marmaris", "Menteşe", "Milas", "Ortaca", "Seydikemer", "Ula", "Yatağan"],
+        "Muş": ["Bulanık", "Hasköy", "Korkut", "Malazgirt", "Merkez", "Varto"],
+        "Nevşehir": ["Acıgöl", "Avanos", "Derinkuyu", "Gülşehir", "Hacıbektaş", "Kozaklı", "Merkez", "Ürgüp"],
+        "Niğde": ["Altunhisar", "Bor", "Çamardı", "Çiftlik", "Merkez", "Ulukışla"],
+        "Ordu": ["Akkuş", "Altınordu", "Aybastı", "Çamaş", "Çatalpınar", "Çaybaşı", "Fatsa", "Gölköy", "Gülyalı", "Gürgentepe", "İkizce", "Kabadüz", "Kabataş", "Korgan", "Kumru", "Mesudiye", "Perşembe", "Ulubey", "Ünye"],
+        "Osmaniye": ["Bahçe", "Düziçi", "Hasanbeyli", "Kadirli", "Merkez", "Sumbas", "Toprakkale"],
+        "Rize": ["Ardeşen", "Çamlıhemşin", "Çayeli", "Derepazarı", "Fındıklı", "Güneysu", "Hemşin", "İkizdere", "İyidere", "Kalkandere", "Merkez", "Pazar"],
+        "Sakarya": ["Adapazarı", "Akyazı", "Arifiye", "Erenler", "Ferizli", "Geyve", "Hendek", "Karapürçek", "Karasu", "Kaynarca", "Kocaali", "Pamukova", "Sapanca", "Serdivan", "Söğütlü", "Taraklı"],
+        "Samsun": ["19 Mayıs", "Alaçam", "Asarcık", "Atakum", "Ayvacık", "Bafra", "Canik", "Çarşamba", "Havza", "İlkadım", "Kavak", "Ladik", "Salıpazarı", "Tekkeköy", "Terme", "Vezirköprü", "Yakakent"],
+        "Siirt": ["Baykan", "Eruh", "Kurtalan", "Merkez", "Pervari", "Şirvan", "Tillo"],
+        "Sinop": ["Ayancık", "Boyabat", "Dikmen", "Durağan", "Erfelek", "Gerze", "Merkez", "Saraydüzü", "Türkeli"],
+        "Sivas": ["Akıncılar", "Altınyayla", "Divriği", "Doğanşar", "Gemerek", "Gölova", "Gürün", "Hafik", "İmranlı", "Kangal", "Koyulhisar", "Merkez", "Suşehri", "Şarkışla", "Ulaş", "Yıldızeli", "Zara"],
+        "Şanlıurfa": ["Akçakale", "Birecik", "Bozova", "Ceylanpınar", "Eyyübiye", "Halfeti", "Haliliye", "Harran", "Hilvan", "Karaköprü", "Siverek", "Suruç", "Viranşehir"],
+        "Şırnak": ["Beytüşşebap", "Cizre", "Güçlükonak", "İdil", "Merkez", "Silopi", "Uludere"],
+        "Tekirdağ": ["Çerkezköy", "Çorlu", "Ergene", "Hayrabolu", "Kapaklı", "Malkara", "Marmaraereğlisi", "Merkez", "Muratlı", "Saray", "Şarköy"],
+        "Tokat": ["Almus", "Artova", "Başçiftlik", "Erbaa", "Merkez", "Niksar", "Pazar", "Reşadiye", "Sulusaray", "Turhal", "Yeşilyurt", "Zile"],
+        "Trabzon": ["Akçaabat", "Araklı", "Arsin", "Beşikdüzü", "Çarşıbaşı", "Çaykara", "Dernekpazarı", "Düzköy", "Hayrat", "Köprübaşı", "Maçka", "Of", "Ortahisar", "Sürmene", "Şalpazarı", "Tonya", "Vakfıkebir", "Yomra"],
+        "Tunceli": ["Çemişgezek", "Hozat", "Mazgirt", "Merkez", "Nazımiye", "Ovacık", "Pertek", "Pülümür"],
+        "Uşak": ["Banaz", "Eşme", "Karahallı", "Merkez", "Sivaslı", "Ulubey"],
+        "Van": ["Bahçesaray", "Başkale", "Çaldıran", "Çatak", "Edremit", "Erciş", "Gevaş", "Gürpınar", "İpekyolu", "Muradiye", "Özalp", "Saray", "Tuşba"],
+        "Yalova": ["Altınova", "Armutlu", "Çiftlikköy", "Çınarcık", "Merkez", "Termal"],
+        "Yozgat": ["Akdağmadeni", "Aydıncık", "Boğazlıyan", "Çandır", "Çayıralan", "Çekerek", "Kadışehri", "Merkez", "Sarıkaya", "Sorgun", "Şefaatli", "Yenifakılı", "Yerköy"],
+        "Zonguldak": ["Alaplı", "Çaycuma", "Devrek", "Ereğli", "Gökçebey", "Kilimli", "Kozlu", "Merkez"]
+    };
+
+    // MARKA VE MODELLER
+    const CAR_BRANDS = {
+      "Abarth": ["124 Spider", "500", "595", "695", "Punto Evo"],
+      "AC": ["378", "428", "Ace", "Cobra", "Greyhound"],
+      "Acura": ["ILX", "Integra", "MDX", "NSX", "RDX", "RLX", "RSX", "TLX", "TSX", "ZDX"],
+      "Aixam": ["City", "Crossline", "Mega", "Scouty", "Sensation"],
+      "Alfa Romeo": ["145", "146", "147", "155", "156", "159", "164", "166", "4C", "8C", "Brera", "Giulia", "Giulietta", "GT", "GTV", "MiTo", "Spider", "Stelvio", "Tonale"],
+      "Alpine": ["A106", "A108", "A110", "A310", "A610", "V6 GT"],
+      "Alvis": ["TD 21", "TE 21", "TF 21", "Graber", "Speed 25"],
+      "AMC": ["Ambassador", "Concord", "Eagle", "Gremlin", "Hornet", "Javelin", "Matador", "Pacer", "Spirit"],
+      "Aston Martin": ["DB11", "DB9", "DBS", "DBX", "One-77", "Rapide", "V12 Vantage", "V8 Vantage", "Valkyrie", "Valhalla", "Vanquish", "Virage", "Volante"],
+      "Audi": ["A1", "A3", "A4", "A5", "A6", "A7", "A8", "e-tron", "Q2", "Q3", "Q5", "Q7", "Q8", "R8", "RS3", "RS4", "RS5", "RS6", "RS7", "S3", "S4", "S5", "S6", "S7", "S8", "SQ5", "TT"],
+      "Austin": ["A40", "A90", "Allegro", "Ambassador", "Cambridge", "FX4", "Maestro", "Metro", "Mini", "Montego", "Princess"],
+      "Bajaj": ["Qute", "RE60"],
+      "Bentley": ["Arnage", "Azure", "Bentayga", "Brooklands", "Continental GT", "Continental GTC", "Flying Spur", "Mulsanne", "Turbo R"],
+      "BMW": ["1 Serisi", "2 Serisi", "3 Serisi", "4 Serisi", "5 Serisi", "6 Serisi", "7 Serisi", "8 Serisi", "i3", "i4", "i7", "i8", "iX", "X1", "X2", "X3", "X4", "X5", "X6", "X7", "Z3", "Z4", "Z8"],
+      "Borgward": ["Isabella", "Hans", "B2000"],
+      "Bugatti": ["Chiron", "Divo", "EB110", "La Voiture Noire", "Veyron"],
+      "Buick": ["Century", "Enclave", "Encore", "LaCrosse", "LeSabre", "Lucerne", "Park Avenue", "Rainier", "Regal", "Rendezvous", "Roadmaster", "Skylark", "Terraza", "Verano"],
+      "Cadillac": ["ATS", "Brougham", "CT4", "CT5", "CTS", "DeVille", "DTS", "Eldorado", "Escalade", "Fleetwood", "Seville", "SRX", "STS", "XLR", "XT4", "XT5", "XT6"],
+      "Caterham": ["7", "CSR", "R300", "R400", "R500"],
+      "Chevrolet": ["Astro", "Avalanche", "Beat", "Bel Air", "Blazer", "Bolt", "C10", "C20", "Camaro", "Caprice", "Captiva", "Cavalier", "Chevelle", "Chevette", "Citation", "Colorado", "Corsica", "Corvette", "Cruze", "Equinox", "Express", "Impala", "K10", "K20", "Lumina", "Malibu", "Monte Carlo", "Nova", "Orlando", "S10", "Silverado", "Sonic", "Spark", "Suburban", "Tahoe", "Tigra", "TrailBlazer", "Traverse", "Trax", "Uplander", "Vega"],
+      "Chrysler": ["300", "Crossfire", "Imperial", "LeBaron", "New Yorker", "Prowler", "PT Cruiser", "Sebring", "Town & Country", "Voyager"],
+      "Citroën": ["2CV", "Berlingo", "C1", "C2", "C3", "C4", "C5", "C6", "C8", "CX", "DS", "DS3", "DS4", "DS5", "Dyane", "Elysee", "GSA", "Jumpy", "SM", "Xantia", "XM", "Xsara", "ZX"],
+      "Cupra": ["Ateca", "Born", "Formentor", "Leon", "Tavascan", "Terramar"],
+      "Dacia": ["Duster", "Jogger", "Logan", "Lodgy", "Sandero", "Spring", "Stepway"],
+      "Daewoo": ["Espero", "Kalos", "Lacetti", "Lanos", "Leganza", "Magnus", "Matiz", "Nexia", "Nubira", "Tacuma"],
+      "Daihatsu": ["Applause", "Charade", "Copen", "Cuore", "Feroza", "Fourtrak", "Gran Move", "Materia", "Move", "Rocky", "Sirion", "Tanto", "Terios", "YRV"],
+      "Dodge": ["Avenger", "Caliber", "Challenger", "Charger", "Dakota", "Durango", "Hornet", "Journey", "Magnum", "Neon", "Nitro", "Ram", "Stealth", "Stratus", "Viper"],
+      "DS": ["DS3", "DS4", "DS5", "DS7 Crossback", "DS9"],
+      "Ferrari": ["296 GTB", "360", "458", "488", "512", "550", "575", "599", "612", "640", "812", "California", "Enzo", "F12", "F40", "F50", "FF", "GTC4 Lusso", "LaFerrari", "Mondial", "Portofino", "Roma", "SF90", "Testarossa"],
+      "Fiat": ["124 Spider", "127", "128", "130", "131", "132", "147", "500", "500L", "500X", "Bravo", "Cinquecento", "Croma", "Doblo", "Ducato", "Fiorino", "Grande Punto", "Idea", "Marea", "Multipla", "Palio", "Panda", "Punto", "Qubo", "Scudo", "Sedici", "Seicento", "Stilo", "Tempra", "Tipo", "Trabant", "Uno"],
+      "Ford": ["Bronco", "C-Max", "Capri", "Cortina", "Cougar", "Escape", "Escort", "Excursion", "Expedition", "Explorer", "F-150", "F-250", "F-350", "Falcon", "Fiesta", "Focus", "Fusion", "Galaxie", "Galaxy", "Granada", "GT", "Ka", "Kuga", "LTD", "Maverick", "Mondeo", "Mustang", "Orion", "Probe", "Puma", "Ranger", "S-Max", "Scorpio", "Sierra", "Taunus", "Taurus", "Tempo", "Thunderbird", "Transit", "Windstar"],
+      "Genesis": ["G70", "G80", "G90", "GV60", "GV70", "GV80"],
+      "GMC": ["Acadia", "Canyon", "Envoy", "Jimmy", "Safari", "Savana", "Sierra", "Sonoma", "Terrain", "Vandura", "Yukon"],
+      "Honda": ["Accord", "Acty", "Civic", "CR-V", "CR-Z", "Fit", "HR-V", "Insight", "Integra", "Legend", "NSX", "Odyssey", "Passport", "Pilot", "Prelude", "Ridgeline", "S2000", "Stream", "Z"],
+      "Hummer": ["H1", "H2", "H3"],
+      "Hyundai": ["Accent", "Atos", "Azera", "Bayon", "Casper", "Coupe", "Elantra", "Excel", "Genesis", "Getz", "Grandeur", "I10", "I20", "I30", "I40", "Ioniq", "Ioniq 5", "Ioniq 6", "Kona", "Matrix", "Palisade", "Santa Fe", "Sonata", "Staria", "Stellar", "Terracan", "Tiburon", "Tucson", "Veloster", "Veracruz", "XG"],
+      "Infiniti": ["EX", "FX", "G25", "G35", "G37", "JX", "M", "QX", "Q30", "Q40", "Q50", "Q60", "Q70", "QX30", "QX50", "QX55", "QX60", "QX70", "QX80"],
+      "Isuzu": ["D-Max", "Fargo", "Gemini", "KB", "MU", "Panther", "Rodeo", "Trooper"],
+      "Jaguar": ["Daimler", "E-Pace", "F-Pace", "F-Type", "I-Pace", "S-Type", "X-Type", "XE", "XF", "XJ", "XJS", "XK", "XKR"],
+      "Jeep": ["Cherokee", "CJ", "Comanche", "Compass", "Gladiator", "Grand Cherokee", "Patriot", "Renegade", "Wagoneer", "Wrangler"],
+      "Kia": ["Carens", "Carnival", "Ceed", "Cerato", "Clarus", "Ev6", "Forte", "K5", "K900", "Magentis", "Mohave", "Niro", "Opirus", "Optima", "Picanto", "Pregio", "Pride", "Ray", "Rio", "Rondo", "Seltos", "Sorento", "Soul", "Sportage", "Stinger", "Stonic", "Telluride"],
+      "Koenigsegg": ["Agera", "CC8S", "CCR", "CCX", "Gemera", "Jesko", "One:1", "Regera"],
+      "Lada": ["2101", "2107", "2110", "2114", "2121", "2170", "Granta", "Kalina", "Largus", "Niva", "Priora", "Vesta", "XRAY"],
+      "Lamborghini": ["Aventador", "Countach", "Diablo", "Gallardo", "Huracán", "Murciélago", "Reventón", "Sian", "Urus", "Veneno"],
+      "Lancia": ["Beta", "Delta", "Flavia", "Gamma", "Kappa", "Lybra", "Monte Carlo", "Prisma", "Thema", "Ypsilon", "Zagato"],
+      "Land Rover": ["Defender", "Discovery", "Freelander", "Range Rover", "Range Rover Evoque", "Range Rover Sport", "Range Rover Velar", "Seri"],
+      "Lexus": ["CT", "ES", "GS", "GX", "HS", "IS", "LC", "LFA", "LS", "LX", "NX", "RC", "RX", "SC", "TX", "UX"],
+      "Lincoln": ["Aviator", "Continental", "Corsair", "Mark", "MKC", "MKS", "MKT", "MKX", "MKZ", "Navigator", "Nautilus", "Town Car", "Zephyr"],
+      "Lotus": ["Elan", "Elise", "Europa", "Evora", "Exige", "Seven", "V8", "Worth"],
+      "Maserati": ["Biturbo", "Ghibli", "GranCabrio", "GranTurismo", "Levante", "MC20", "Quattroporte", "Spyder", "Trofeo"],
+      "Maybach": ["57", "62", "Landaulet"],
+      "Mazda": ["121", "2", "3", "323", "5", "6", "626", "929", "Bongo", "BT-50", "CX-3", "CX-30", "CX-5", "CX-50", "CX-60", "CX-7", "CX-9", "Demio", "Eunos", "Millenia", "MX-3", "MX-5", "MX-6", "Premacy", "Protege", "RX-7", "RX-8", "Tribute", "Xedos"],
+      "McLaren": ["12C", "540C", "570S", "570GT", "600LT", "650S", "675LT", "720S", "765LT", "Artura", "F1", "MP4-12C", "P1", "Senna", "Speedtail"],
+      "Mercedes-Benz": ["190", "A-Serisi", "B-Serisi", "C-Serisi", "CL-Serisi", "CLA", "CLC", "CLK", "CLS", "E-Serisi", "EQA", "EQB", "EQC", "EQE", "EQS", "G-Serisi", "GLA", "GLB", "GLC", "GLE", "GLK", "GLS", "R-Serisi", "S-Serisi", "SL", "SLC", "SLK", "SLS", "V-Serisi", "X-Serisi"],
+      "MG": ["3", "5", "6", "Midget", "MG B", "MG F", "MG TF", "ZR", "ZS", "ZT"],
+      "Mini": ["Clubman", "Cooper", "Cooper S", "Countryman", "Coupe", "John Cooper Works", "One", "Paceman", "Roadster"],
+      "Mitsubishi": ["3000GT", "ASX", "Attrage", "Colt", "Delica", "Eclipse", "Endeavor", "Galant", "Grandis", "L200", "Lancer", "Mirage", "Outlander", "Pajero", "Shogun", "Sigma", "Space Wagon", "Starion", "Triton"],
+      "Morgan": ["3 Wheeler", "4/4", "Aero", "Plus 4", "Plus 8", "Roadster"],
+      "Nissan": ["100NX", "200SX", "240SX", "300ZX", "350Z", "370Z", "Almera", "Altima", "Armada", "Bluebird", "Cube", "Datsun", "Dualis", "Elgrand", "Frontier", "GT-R", "Juke", "Leaf", "Maxima", "Micra", "Murano", "Navara", "Note", "NP300", "Pathfinder", "Patrol", "Pixo", "Primera", "Pulsar", "Qashqai", "Quest", "Rogue", "Sentra", "Skyline", "Sunny", "Terrano", "Tiida", "Vanette", "X-Trail"],
+      "Oldsmobile": ["88", "Alero", "Aurora", "Bravada", "Cutlass", "Delta", "Intrigue", "Silhouette", "Toronado"],
+      "Opel": ["Adam", "Agila", "Antara", "Astra", "Calibra", "Cascada", "Combo", "Corsa", "Crossland", "Frontera", "Grandland", "GT", "Insignia", "Kadett", "Manta", "Meriva", "Mokka", "Monterey", "Monza", "Omega", "Rekord", "Senator", "Signum", "Sintra", "Speedster", "Tigra", "Vectra", "Vivaro", "Zafira"],
+      "Pagani": ["Huayra", "Zonda"],
+      "Peugeot": ["1007", "106", "107", "108", "2008", "205", "206", "207", "208", "3008", "301", "304", "305", "306", "307", "308", "4007", "4008", "405", "406", "407", "408", "5008", "504", "505", "508", "604", "605", "607", "806", "807", "Bipper", "Boxer", "Expert", "Partner", "RCZ", "Traveller"],
+      "Plymouth": ["Barracuda", "Fury", "Gran Fury", "Laser", "Neon", "Prowler", "Reliant", "Road Runner", "Satellite", "Sundance", "Valiant", "Voyager"],
+      "Polestar": ["1", "2", "3", "4"],
+      "Pontiac": ["Aztek", "Bonneville", "Catalina", "Fiero", "Firebird", "G5", "G6", "G8", "Grand Prix", "GTO", "LeMans", "Montana", "Sunfire", "Torrent", "Trans Sport", "Vibe"],
+      "Porsche": ["911", "912", "914", "918", "924", "928", "944", "968", "Boxster", "Carrera GT", "Cayenne", "Cayman", "Macan", "Mission R", "Panamera", "Taycan"],
+      "Proton": ["Gen-2", "Inspira", "Persona", "Perdana", "Saga", "Satria", "Waja", "Wira"],
+      "Renault": ["4", "5", "9", "11", "19", "21", "25", "30", "Alpine", "Arkana", "Austral", "Captur", "Clio", "Espace", "Fluence", "Grand Scenic", "Kadjar", "Kangoo", "Koleos", "Laguna", "Latitude", "Mascott", "Megane", "Rafale", "Rodeo", "Sandero", "Scenic", "Talisman", "Trafic", "Twingo", "Wind", "Zoe"],
+      "Rolls-Royce": ["Cullinan", "Ghost", "Phantom", "Silver Cloud", "Silver Shadow", "Silver Spirit", "Wraith"],
+      "Rover": ["200", "400", "600", "800", "Maestro", "Metro", "Mini", "Montego", "SD1", "Streetwise"],
+      "Saab": ["9-3", "9-5", "9-7X", "900", "9000", "Sonett"],
+      "Seat": ["Alhambra", "Altea", "Arosa", "Ateca", "Cordoba", "Exeo", "Ibiza", "Leon", "Mii", "Tarraco", "Toledo"],
+      "Skoda": ["Citigo", "Enyaq", "Fabia", "Felicia", "Kamiq", "Karoq", "Kodiaq", "Octavia", "Rapid", "Roomster", "Scala", "Superb", "Yeti"],
+      "Smart": ["Crossblade", "EQ", "Fortwo", "Roadster"],
+      "SsangYong": ["Actyon", "Chairman", "Korando", "Kyron", "Musso", "Rexton", "Rodius", "Tivoli"],
+      "Subaru": ["Ascent", "Baja", "BRAT", "BRZ", "Bumble", "Crosstrek", "Exiga", "Forester", "Impreza", "Justy", "Legacy", "Leone", "Levorg", "Loyale", "Outback", "Pleo", "R1", "R2", "Sambar", "Solterra", "SVX", "Tribeca", "Vivio", "WRX", "XV"],
+      "Suzuki": ["Alto", "Baleno", "Celerio", "Cultus", "Grand Vitara", "Ignis", "Jimny", "Kizashi", "Liana", "Reno", "S-Cross", "Samurai", "Splash", "Swift", "SX4", "Vitara", "Wagon R"],
+      "Tesla": ["Cybertruck", "Model 3", "Model S", "Model X", "Model Y", "Roadster"],
+      "Toyota": ["4Runner", "Alphard", "Auris", "Avalon", "Aygo", "BZ4X", "C-HR", "Camry", "Carina", "Celica", "Corolla", "Corolla Cross", "Cressida", "Crown", "FJ Cruiser", "GR86", "Granvia", "GT86", "Hiace", "Highlander", "Hilux", "Land Cruiser", "Mirai", "MR2", "Paseo", "Previa", "Prius", "Proace", "RAV4", "Sequoia", "Sienna", "Starlet", "Supra", "Tacoma", "Tercel", "Urban Cruiser", "Venza", "Yaris"],
+      "Trabant": ["600", "601", "1.1"],
+      "TVR": ["Cerbera", "Chimaera", "Griffith", "Sagaris", "Taimar", "Tamora", "Tuscan", "V8S"],
+      "Vauxhall": ["Astra", "Belmont", "Cavalier", "Corsa", "Firenza", "Manta", "Monza", "Nova", "Omega", "Royale", "Senator", "Vectra", "Viva"],
+      "Volkswagen": ["Amarok", "Arteon", "Beetle", "Bora", "Caddy", "California", "Caravelle", "Citi Golf", "Corrado", "Crafter", "E-Golf", "Fox", "Golf", "ID.3", "ID.4", "ID.5", "ID.6", "ID.7", "Jetta", "Karmann Ghia", "Lupo", "Multivan", "New Beetle", "Passat", "Phaeton", "Polo", "Routan", "Scirocco", "Sharan", "T-Cross", "T-Roc", "Taigo", "Tiguan", "Touareg", "Touran", "Transporter", "Type 3", "Type 4"],
+      "Volvo": ["140", "164", "240", "260", "340", "360", "440", "460", "480", "740", "760", "780", "850", "940", "960", "Amazon", "C30", "C70", "Duett", "P1800", "S40", "S60", "S70", "S80", "S90", "V40", "V50", "V60", "V70", "V90", "XC40", "XC60", "XC70", "XC90"],
+      "VW": ["Amarok", "Arteon", "Beetle", "Bora", "Caddy", "California", "Caravelle", "Citi Golf", "Corrado", "Crafter", "E-Golf", "Fox", "Golf", "ID.3", "ID.4", "ID.5", "ID.6", "ID.7", "Jetta", "Karmann Ghia", "Lupo", "Multivan", "New Beetle", "Passat", "Phaeton", "Polo", "Routan", "Scirocco", "Sharan", "T-Cross", "T-Roc", "Taigo", "Tiguan", "Touareg", "Touran", "Transporter", "Type 3", "Type 4"],
+      "Wiesmann": ["MF3", "MF4", "MF5"],
+      "Wuling": ["Air EV", "Almaz", "Cortez", "Formo", "Hongguang", "Sunshine"],
+      "Xpeng": ["G3", "P5", "P7", "X9"],
+      "Yugo": ["45", "55", "65", "Florida"],
+      "Zastava": ["101", "1100", "128", "Skala", "Yugo"],
+      "Zeekr": ["001", "009", "X"]
+    };
+
+    let listings=[], favorites=[], profile={}, myId="", theme="light";
+    let activeChatListing=null, chatPollTimer=null;
+    let pendingImages=[], editingId=null;
+    let currentTab="home";
+    let pendingNameCb=null;
+    let vipPaymentPending = false;
+
+    // Slider state
+    let sliderImages = [];
+    let sliderIndex = 0;
+    let sliderOpen = false;
+
+    // ===== TOAST =====
+    function showToast(msg, duration=2500){
+      const t=document.getElementById('toast');
+      t.textContent=msg;
+      t.classList.add('show');
+      clearTimeout(t._hide);
+      t._hide=setTimeout(()=>t.classList.remove('show'), duration);
+    }
+
+    // ===== SLAYT FUNKSİYONLARI =====
+    function openSlider(images, index=0){
+      if(!images || images.length===0) return;
+      sliderImages = images;
+      sliderIndex = Math.min(index, images.length-1);
+      sliderOpen = true;
+      document.getElementById('sliderOverlay').classList.add('active');
+      updateSliderImage();
+    }
+
+    function closeSlider(){
+      sliderOpen = false;
+      document.getElementById('sliderOverlay').classList.remove('active');
+    }
+
+    function updateSliderImage(){
+      if(!sliderImages || sliderImages.length===0) return;
+      const img = document.getElementById('sliderImage');
+      img.src = sliderImages[sliderIndex];
+      document.getElementById('sliderCounter').textContent = (sliderIndex+1) + ' / ' + sliderImages.length;
+    }
+
+    function nextImage(){
+      if(!sliderImages || sliderImages.length===0) return;
+      sliderIndex = (sliderIndex + 1) % sliderImages.length;
+      updateSliderImage();
+    }
+
+    function prevImage(){
+      if(!sliderImages || sliderImages.length===0) return;
+      sliderIndex = (sliderIndex - 1 + sliderImages.length) % sliderImages.length;
+      updateSliderImage();
+    }
+
+    // ===== STORAGE (LocalStorage) =====
+    async function sg(k, sh){
+      try{
+        const r = localStorage.getItem(k);
+        return r ? JSON.parse(r) : null;
+      }catch{ return null; }
+    }
+
+    async function ss(k, v, sh){
+      try{
+        localStorage.setItem(k, JSON.stringify(v));
+      }catch(e){ console.error(e); }
+    }
+
+    // ===== YARDIMCI FONKSİYONLAR =====
+    function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function fmtP(n){return Number(n).toLocaleString('tr-TR').replace(/,/g,'.');}
+    function fmtK(n){return Number(n).toLocaleString('tr-TR').replace(/,/g,'.');}
+    function ago(ts){const d=Math.max(0,Date.now()-ts),m=Math.floor(d/60000);if(m<1)return'şimdi';if(m<60)return m+' dk';const h=Math.floor(m/60);if(h<24)return h+' saat';const dy=Math.floor(h/24);if(dy<30)return dy+' gün';return new Date(ts).toLocaleDateString('tr-TR');}
+    function initials(name){return(name||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)||'?';}
+
+    // ===== İL VE İLÇE FONKSİYONLARI =====
+    function populateCities(selectId){
+      const sel=document.getElementById(selectId);
+      if(!sel)return;
+      sel.innerHTML='<option value="">Hepsi</option>';
+      Object.keys(TURKEY_CITIES).sort().forEach(city=>{
+        const o=document.createElement('option');
+        o.value=city;
+        o.textContent=city;
+        sel.appendChild(o);
+      });
+    }
+
+    function populateCitiesFull(selectId){
+      const sel=document.getElementById(selectId);
+      if(!sel)return;
+      sel.innerHTML='<option value="">İl seçin</option>';
+      Object.keys(TURKEY_CITIES).sort().forEach(city=>{
+        const o=document.createElement('option');
+        o.value=city;
+        o.textContent=city;
+        sel.appendChild(o);
+      });
+    }
+
+    function populateDistricts(selectId, city){
+      const sel=document.getElementById(selectId);
+      if(!sel)return;
+      sel.innerHTML='<option value="">İlçe seçin</option>';
+      if(city && TURKEY_CITIES[city]){
+        TURKEY_CITIES[city].sort().forEach(district=>{
+          const o=document.createElement('option');
+          o.value=district;
+          o.textContent=district;
+          sel.appendChild(o);
+        });
+      }
+    }
+
+    function populateDistrictsFilter(selectId, city){
+      const sel=document.getElementById(selectId);
+      if(!sel)return;
+      sel.innerHTML='<option value="">Hepsi</option>';
+      if(city && TURKEY_CITIES[city]){
+        TURKEY_CITIES[city].sort().forEach(district=>{
+          const o=document.createElement('option');
+          o.value=district;
+          o.textContent=district;
+          sel.appendChild(o);
+        });
+      }
+    }
+
+    // ===== MARKA/MODEL =====
+    function populateBrands(selectId){
+      const sel=document.getElementById(selectId);
+      if(!sel)return;
+      sel.innerHTML='<option value="">Hepsi</option>';
+      Object.keys(CAR_BRANDS).sort().forEach(b=>{
+        const o=document.createElement('option');o.value=b;o.textContent=b;sel.appendChild(o);
+      });
+    }
+
+    function populateBrandsFull(selectId){
+      const sel=document.getElementById(selectId);
+      if(!sel)return;
+      sel.innerHTML='<option value="">Seçin…</option>';
+      Object.keys(CAR_BRANDS).sort().forEach(b=>{
+        const o=document.createElement('option');o.value=b;o.textContent=b;sel.appendChild(o);
+      });
+    }
+
+    function populateModels(selectId, brand){
+      const sel=document.getElementById(selectId);
+      if(!sel)return;
+      sel.innerHTML='<option value="">Hepsi</option>';
+      if(brand && CAR_BRANDS[brand]){
+        CAR_BRANDS[brand].sort().forEach(m=>{
+          const o=document.createElement('option');o.value=m;o.textContent=m;sel.appendChild(o);
+        });
+      }
+    }
+
+    function populateModelsFull(selectId, brand){
+      const sel=document.getElementById(selectId);
+      if(!sel)return;
+      sel.innerHTML='<option value="">Model seçin…</option>';
+      if(brand && CAR_BRANDS[brand]){
+        CAR_BRANDS[brand].sort().forEach(m=>{
+          const o=document.createElement('option');o.value=m;o.textContent=m;sel.appendChild(o);
+        });
+      }
+    }
+
+    // ===== BAŞLAT =====
+    async function init(){
+      myId=await sg('myId',false);
+      if(!myId){myId='u_'+Math.random().toString(36).slice(2,10);await ss('myId',myId,false);}
+      profile=(await sg('profile:'+myId,false))||{};
+      theme=(await sg('theme',false))||'light';
+      favorites=(await sg('favorites',false))||[];
+      listings=(await sg('listings',true))||[];
+      if(!Array.isArray(listings))listings=[];
+
+      // Slider event listeners
+      document.getElementById('closeSlider').addEventListener('click', closeSlider);
+      document.getElementById('sliderOverlay').addEventListener('click', function(e){
+        if(e.target === this) closeSlider();
+      });
+      document.getElementById('sliderNext').addEventListener('click', function(e){
+        e.stopPropagation();
+        nextImage();
+      });
+      document.getElementById('sliderPrev').addEventListener('click', function(e){
+        e.stopPropagation();
+        prevImage();
+      });
+      document.addEventListener('keydown', function(e){
+        if(!sliderOpen) return;
+        if(e.key === 'Escape') closeSlider();
+        if(e.key === 'ArrowRight') nextImage();
+        if(e.key === 'ArrowLeft') prevImage();
+      });
+
+      applyTheme();
+      populateYears();
+
+      populateCities('f_city');
+      populateCitiesFull('in_city');
+      populateCitiesFull('acc_city');
+
+      populateBrands('f_brand');
+      populateBrandsFull('in_brand');
+
+      document.getElementById('f_city').addEventListener('change', function(){
+        populateDistrictsFilter('f_district', this.value);
+        renderHome();
+      });
+      document.getElementById('f_district').addEventListener('change', renderHome);
+
+      document.getElementById('in_city').addEventListener('change', function(){
+        populateDistricts('in_district', this.value);
+      });
+
+      document.getElementById('acc_city').addEventListener('change', function(){
+        populateDistricts('acc_district', this.value);
+      });
+
+      document.getElementById('f_brand').addEventListener('change', function(){
+        populateModels('f_model', this.value);
+        renderHome();
+      });
+      document.getElementById('f_model').addEventListener('change', renderHome);
+
+      document.getElementById('in_brand').addEventListener('change', function(){
+        populateModelsFull('in_model', this.value);
+      });
+
+      document.getElementById('in_vip').addEventListener('change', function(){
+        const info = document.getElementById('vipPaymentInfo');
+        if(this.checked){
+          info.classList.add('show');
+          info.style.display = 'block';
+          showToast('⭐ VIP seçildi! Ödeme bilgilerini doldurun.');
+        } else {
+          info.classList.remove('show');
+          info.style.display = 'none';
+        }
+      });
+
+      document.getElementById('payVipBtn').addEventListener('click', function(){
+        const cardNum = document.getElementById('in_card_number').value.trim();
+        const expiry = document.getElementById('in_card_expiry').value.trim();
+        const cvv = document.getElementById('in_card_cvv').value.trim();
+        const holder = document.getElementById('in_card_holder').value.trim();
+
+        if(!cardNum || cardNum.replace(/\s/g,'').length < 16){
+          showToast('❌ Kart numarasını doğru girin (16 hane)');
+          return;
+        }
+        if(!expiry || expiry.length < 5){
+          showToast('❌ Son kullanma tarihini girin (AA/YY)');
+          return;
+        }
+        if(!cvv || cvv.length < 3){
+          showToast('❌ CVV kodunu girin');
+          return;
+        }
+        if(!holder || holder.length < 3){
+          showToast('❌ Kart sahibinin adını girin');
+          return;
+        }
+
+        this.disabled = true;
+        this.textContent = '⏳ İşleniyor...';
+
+        setTimeout(() => {
+          this.disabled = false;
+          this.textContent = '✅ Ödeme tamamlandı!';
+          showToast('✅ VIP ödeme başarıyla tamamlandı!');
+          vipPaymentPending = true;
+
+          document.getElementById('vipPaymentInfo').style.opacity = '0.6';
+          document.getElementById('vipPaymentInfo').querySelectorAll('input').forEach(inp => inp.disabled = true);
+          document.getElementById('addSubmitBtn').disabled = false;
+        }, 2000);
+      });
+
+      renderHome();
+      renderFavs();
+      renderAccount();
+      renderConvList();
+      setTimeout(()=>document.getElementById('introAnim').classList.add('collapsed'), 3400);
+    }
+
+    function applyTheme(){document.documentElement.setAttribute('data-theme',theme);document.getElementById('themePuck').textContent=theme==='light'?'☀️':'🌙';}
+
+    function populateYears(){
+      const sel=document.getElementById('in_year');
+      for(let y=new Date().getFullYear();y>=1980;y--){const o=document.createElement('option');o.value=y;o.textContent=y;sel.appendChild(o);}
+    }
+
+    // ===== SEKMELER =====
+    function switchTab(tab){
+      currentTab=tab;
+      document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+      document.querySelectorAll('.bnav-btn').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);});
+      document.getElementById('page-'+tab).classList.add('active');
+      const topNav=document.getElementById('topNav');
+      const filterPanel=document.getElementById('filterPanel');
+      const fab=document.getElementById('addBtn');
+      const contactBar=document.getElementById('contactBar');
+      if(tab==='home'){topNav.style.display='';contactBar.style.display='';fab.style.display='';}
+      else{topNav.style.display='none';contactBar.style.display='none';filterPanel.classList.add('hidden');fab.style.display='none';}
+      if(tab==='messages'){renderConvList();if(activeChatListing){startChatPoll();}else{stopChatPoll();}}
+      if(tab==='account'){renderAccount();}
+      if(tab==='favs'){renderFavs();}
+    }
+    document.querySelectorAll('.bnav-btn').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+
+    // ===== İLETİŞİM WHATSAPP =====
+    document.getElementById('contactWhatsAppBtn').addEventListener('click', function(){
+      const phone='905368442558';
+      const msg='Merhaba, MCQUEEN sitesinden yazıyorum.';
+      window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg), '_blank');
+    });
+
+    // ===== KART HTML =====
+    function cardHtml(l, opts={}){
+      const isFav=favorites.includes(l.id);
+      const isMine=l.ownerId===myId;
+      const images = l.images || [];
+      const img = images.length > 0 ? images[0] : '';
+      const imgStyle = img ? `background-image:url('${img}')` : `background-color:var(--surface-2)`;
+      const noImgIcon = img ? '' : ' style="display:flex;align-items:center;justify-content:center;font-size:32px;"';
+      const titleDisplay = l.brand && l.model ? `${l.brand} ${l.model}` : l.title || 'Otomobil';
+      const priceDisplay = l.price_negotiable ? 'Pazarlık' : fmtP(l.price)+' ₼';
+      const priceClass = l.price_negotiable ? 'card-price negotiable' : 'card-price';
+      const priceTypeLabel = l.price_negotiable ? ' 🤝 Pazarlık' : '';
+      const locationDisplay = l.district ? `${l.city} / ${l.district}` : l.city || '';
+      const photoCount = images.length;
+      const desc = l.desc || '';
+
+      return`<article class="card${l.vip?' vip':''}" data-id="${l.id}">
+        <div class="card-img" style="${imgStyle}"${noImgIcon} data-action="view-images" data-id="${l.id}">
+          ${!img ? '🚗' : ''}
+          ${l.vip ? '<span class="badge-vip">★ VIP</span>' : ''}
+          <span class="badge-cond">${esc(l.condition)}</span>
+          ${l.price_negotiable ? '<span class="badge-price-type">🤝 Pazarlık</span>' : ''}
+          ${photoCount > 1 ? `<span class="photo-count">📷 ${photoCount}</span>` : ''}
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">${esc(titleDisplay)}</h3>
+          <div class="${priceClass}">${priceDisplay}<span class="price-type">${priceTypeLabel}</span></div>
+          <div class="card-specs">
+            <span>${l.year}</span>
+            <span>${fmtK(l.mileage)} km</span>
+            <span>${esc(l.fuel)}</span>
+            <span>${esc(l.trans)}</span>
+          </div>
+          ${desc ? `<div class="card-desc">${esc(desc)}</div>` : ''}
+          <div class="card-foot">
+            <span>📍 ${esc(locationDisplay)}</span>
+            <span>${ago(l.createdAt)}</span>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="card-action-btn like ${isFav?'active':''}" data-action="fav" data-id="${l.id}">
+              ${isFav ? '♥' : '♡'} Beğen
+            </button>
+            ${isMine ? `
+              <button type="button" class="card-action-btn edit" data-action="edit" data-id="${l.id}">✏️ Düzenle</button>
+              <button type="button" class="card-action-btn delete" data-action="delete" data-id="${l.id}">🗑️ Sil</button>
+            ` : ''}
+            <a class="card-action-btn call" href="tel:${l.phone.replace(/\s/g,'')}">📞 Ara</a>
+            <button type="button" class="card-action-btn chat" data-action="chat" data-id="${l.id}">💬 Mesaj</button>
+          </div>
+        </div>
+      </article>`;
+    }
+
+    // ===== ANA SAYFA GÖSTER =====
+    function getFilters(){
+      return{
+        q:document.getElementById('searchInput').value.trim().toLowerCase(),
+        brand:document.getElementById('f_brand').value,
+        model:document.getElementById('f_model').value,
+        city:document.getElementById('f_city').value,
+        district:document.getElementById('f_district').value,
+        condition:document.getElementById('f_condition').value,
+        fuel:document.getElementById('f_fuel').value,
+        trans:document.getElementById('f_trans').value,
+        minP:document.getElementById('f_minP').value,
+        maxP:document.getElementById('f_maxP').value,
+        minY:document.getElementById('f_minY').value,
+        maxY:document.getElementById('f_maxY').value,
+        vip:document.getElementById('f_vip').checked,
+        sort:document.getElementById('sortSelect').value
+      };
+    }
+    function applyFilters(list, f){
+      let out=list.filter(l=>{
+        const searchText = (l.brand || '') + ' ' + (l.model || '') + ' ' + (l.title || '') + ' ' + l.city + ' ' + (l.district||'') + ' ' + l.fuel + ' ' + l.trans + ' ' + (l.desc||'');
+        if(f.q && !searchText.toLowerCase().includes(f.q))return false;
+        if(f.brand && l.brand !== f.brand)return false;
+        if(f.model && l.model !== f.model)return false;
+        if(f.city&&l.city!==f.city)return false;
+        if(f.district&&l.district!==f.district)return false;
+        if(f.condition&&l.condition!==f.condition)return false;
+        if(f.fuel&&l.fuel!==f.fuel)return false;
+        if(f.trans&&l.trans!==f.trans)return false;
+        if(f.minP && !l.price_negotiable && l.price<+f.minP)return false;
+        if(f.maxP && !l.price_negotiable && l.price>+f.maxP)return false;
+        if(f.minY&&l.year<+f.minY)return false;
+        if(f.maxY&&l.year>+f.maxY)return false;
+        if(f.vip&&!l.vip)return false;
+        return true;
+      });
+      switch(f.sort){
+        case'priceAsc': out.sort((a,b)=> {
+          if(a.price_negotiable && !b.price_negotiable) return 1;
+          if(!a.price_negotiable && b.price_negotiable) return -1;
+          return a.price - b.price;
+        }); break;
+        case'priceDesc': out.sort((a,b)=> {
+          if(a.price_negotiable && !b.price_negotiable) return 1;
+          if(!a.price_negotiable && b.price_negotiable) return -1;
+          return b.price - a.price;
+        }); break;
+        case'yearDesc': out.sort((a,b)=>b.year-a.year); break;
+        default: out.sort((a,b)=>b.createdAt-a.createdAt);
+      }
+      return out;
+    }
+    function renderHome(){
+      const f=getFilters();
+      const filtered=applyFilters(listings,f);
+      const vipList=listings.filter(l=>l.vip).sort((a,b)=>b.createdAt-a.createdAt);
+      const vipSec=document.getElementById('vipSection');
+      if(vipList.length){vipSec.classList.remove('hidden');document.getElementById('vipRow').innerHTML=vipList.map(l=>cardHtml(l)).join('');}
+      else{vipSec.classList.add('hidden');}
+      document.getElementById('listTitle').textContent='Tüm ilanlar';
+      const grid=document.getElementById('grid');
+      const empty=document.getElementById('emptyState');
+      if(!filtered.length){grid.innerHTML='';empty.classList.remove('hidden');document.getElementById('emptyText').textContent=listings.length?'Sonuç bulunamadı.':'İlk ilanı + butonundan ekle!';}
+      else{empty.classList.add('hidden');grid.innerHTML=filtered.map(l=>cardHtml(l)).join('');}
+      const fb=document.getElementById('favBadge');
+      if(favorites.length){fb.textContent=favorites.length;fb.classList.remove('hidden');}else{fb.classList.add('hidden');}
+    }
+
+    function renderFavs(){
+      const favListings=listings.filter(l=>favorites.includes(l.id));
+      const grid=document.getElementById('favGrid');
+      const empty=document.getElementById('favEmpty');
+      if(!favListings.length){grid.innerHTML='';empty.classList.remove('hidden');}
+      else{empty.classList.add('hidden');grid.innerHTML=favListings.map(l=>cardHtml(l)).join('');}
+    }
+
+    // ===== HESAP =====
+    function renderAccount(){
+      document.getElementById('avatarInitials').textContent=initials(profile.name);
+      if(profile.avatar){document.getElementById('avatarImg').src=profile.avatar;document.getElementById('avatarImg').style.display='block';document.getElementById('avatarInitials').style.display='none';}
+      else{document.getElementById('avatarImg').style.display='none';document.getElementById('avatarInitials').style.display='';}
+      document.getElementById('profileName').textContent=profile.name||'Kullanıcı';
+      const locationDisplay = profile.district ? `${profile.city} / ${profile.district}` : profile.city || '';
+      document.getElementById('profileMeta').textContent=(profile.phone||'')+' '+(locationDisplay);
+      document.getElementById('acc_name').value=profile.name||'';
+      document.getElementById('acc_phone').value=profile.phone||'';
+      document.getElementById('acc_city').value=profile.city||'';
+      if(profile.city){
+        populateDistricts('acc_district', profile.city);
+        document.getElementById('acc_district').value=profile.district||'';
+      }
+      const mine=listings.filter(l=>l.ownerId===myId);
+      document.getElementById('statListings').textContent=mine.length;
+      document.getElementById('statFavs').textContent=favorites.length;
+      const chatCount=mine.filter(l=>l._hasChat).length;
+      document.getElementById('statChats').textContent=chatCount;
+      const myGrid=document.getElementById('myListingsGrid');
+      const myEmpty=document.getElementById('myListingsEmpty');
+      if(!mine.length){myGrid.innerHTML='';myEmpty.classList.remove('hidden');}
+      else{myEmpty.classList.add('hidden');myGrid.innerHTML=mine.map(l=>cardHtml(l)).join('');}
+    }
+
+    // avatar yükleme
+    document.getElementById('avatarBtn').addEventListener('click',()=>document.getElementById('acc_avatarFile').click());
+    document.getElementById('acc_avatarFile').addEventListener('change',function(){
+      const file=this.files[0];if(!file)return;
+      const r=new FileReader();
+      r.onload=()=>{profile.avatar=r.result;document.getElementById('avatarImg').src=r.result;document.getElementById('avatarImg').style.display='block';document.getElementById('avatarInitials').style.display='none';};
+      r.readAsDataURL(file);
+    });
+    document.getElementById('saveProfileBtn').addEventListener('click',async()=>{
+      profile.name=document.getElementById('acc_name').value.trim()||profile.name||'Kullanıcı';
+      profile.phone=document.getElementById('acc_phone').value.trim();
+      profile.city=document.getElementById('acc_city').value;
+      profile.district=document.getElementById('acc_district').value;
+      await ss('profile:'+myId,profile,false);
+      listings.forEach(l=>{if(l.ownerId===myId)l.ownerName=profile.name;});
+      await ss('listings',listings,true);
+      renderAccount();
+      const btn=document.getElementById('saveProfileBtn');btn.textContent='✓ Kaydedildi';setTimeout(()=>btn.textContent='Kaydet',1500);
+    });
+
+    // ===== MESAJLAR =====
+    async function renderConvList(){
+      const mine=listings.filter(l=>l.ownerId===myId);
+      const participatedIds=(profile.chatParticipated)||[];
+      const allChatIds=[...new Set([...mine.map(l=>l.id),...participatedIds])];
+      const convData=[];
+      for(const lid of allChatIds){
+        const msgs=(await sg('chat:'+lid,true))||[];
+        if(!msgs.length)continue;
+        const listing=listings.find(l=>l.id===lid);
+        if(!listing)continue;
+        const last=msgs[msgs.length-1];
+        convData.push({listing,msgs,last});
+      }
+      convData.sort((a,b)=>b.last.time-a.last.time);
+
+      const badge=document.getElementById('msgBadge');
+      if(convData.length){badge.textContent=convData.length;badge.classList.remove('hidden');}else{badge.classList.add('hidden');}
+
+      const wrap=document.getElementById('convList');
+      if(!convData.length){
+        wrap.innerHTML='<div class="conv-empty"><div class="ico">💬</div>Henüz sohbet yok.<br>İlana "Mesaj" butonuna bas.</div>';
+        return;
+      }
+      wrap.innerHTML=convData.map(({listing:l,msgs,last})=>{
+        const img=(l.images&&l.images[0])||'';
+        const isActive=activeChatListing&&activeChatListing.id===l.id;
+        const titleDisplay = l.brand && l.model ? `${l.brand} ${l.model}` : l.title || 'Otomobil';
+        return`<div class="conv-item${isActive?' active':''}" data-lid="${l.id}">
+          <div class="conv-thumb" style="${img?`background-image:url('${img}')`:''}"></div>
+          <div class="conv-info">
+            <div class="conv-title">${esc(titleDisplay)}</div>
+            <div class="conv-preview">${esc(last.senderName)}: ${esc(last.text.slice(0,35))}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;">
+            <span class="conv-time">${ago(last.time)}</span>
+          </div>
+        </div>`;
+      }).join('');
+      wrap.querySelectorAll('.conv-item').forEach(el=>{
+        el.addEventListener('click',()=>{
+          const lid=el.dataset.lid;
+          const l=listings.find(x=>x.id===lid);
+          if(l)openChatInPage(l);
+        });
+      });
+    }
+
+    function openChatInPage(listing){
+      activeChatListing=listing;
+      const img=(listing.images&&listing.images[0])||'';
+      document.getElementById('chatHeaderThumb').style.backgroundImage=img?`url('${img}')`:'' ;
+      const titleDisplay = listing.brand && listing.model ? `${listing.brand} ${listing.model}` : listing.title || 'Otomobil';
+      document.getElementById('chatHeaderTitle').textContent=titleDisplay;
+      document.getElementById('chatHeaderSub').textContent=`Satıcı: ${esc(listing.ownerName)} · ${listing.city}${listing.district?' / '+listing.district:''}`;
+      document.getElementById('chatEmptyState').classList.add('hidden');
+      document.getElementById('chatAreaHeader').classList.remove('hidden');
+      document.getElementById('chatMessages').classList.remove('hidden');
+      document.getElementById('chatInputRow').classList.remove('hidden');
+      document.querySelectorAll('.conv-item').forEach(el=>el.classList.toggle('active',el.dataset.lid===listing.id));
+      loadChatMessages();
+      startChatPoll();
+    }
+
+    async function loadChatMessages(){
+      if(!activeChatListing)return;
+      const msgs=(await sg('chat:'+activeChatListing.id,true))||[];
+      const wrap=document.getElementById('chatMessages');
+      if(!msgs.length){
+        wrap.innerHTML='<div style="color:var(--text-dim);font-size:12px;text-align:center;margin-top:20px;">İlk mesajı siz yazın 👋</div>';
+        return;
+      }
+      wrap.innerHTML=msgs.map(m=>{
+        const mine=m.senderId===myId;
+        return`<div class="bubble ${mine?'me':'them'}">
+          ${!mine?`<div style="font-weight:700;font-size:10px;margin-bottom:1px;">${esc(m.senderName)}</div>`:''}
+          ${esc(m.text)}<div class="meta">${new Date(m.time).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}</div>
+        </div>`;
+      }).join('');
+      wrap.scrollTop=wrap.scrollHeight;
+    }
+
+    function startChatPoll(){stopChatPoll();chatPollTimer=setInterval(loadChatMessages,3000);}
+    function stopChatPoll(){if(chatPollTimer){clearInterval(chatPollTimer);chatPollTimer=null;}}
+
+    document.getElementById('chatInputRow').addEventListener('submit',async(e)=>{
+      e.preventDefault();
+      const input=document.getElementById('chatInput');
+      const text=input.value.trim();
+      if(!text||!activeChatListing){
+        showToast('❌ Lütfen önce bir sohbet seçin!');
+        return;
+      }
+
+      const key='chat:'+activeChatListing.id;
+      let msgs=(await sg(key,true))||[];
+      const senderName=profile.name||'Kullanıcı';
+      const newMsg={senderId:myId, senderName, text, time:Date.now()};
+      msgs.push(newMsg);
+      await ss(key,msgs,true);
+      input.value='';
+
+      if(!profile.chatParticipated)profile.chatParticipated=[];
+      if(!profile.chatParticipated.includes(activeChatListing.id)){
+        profile.chatParticipated.push(activeChatListing.id);
+        await ss('profile:'+myId,profile,false);
+      }
+
+      await loadChatMessages();
+      renderConvList();
+
+      document.querySelectorAll('.conv-item').forEach(el=>{
+        el.classList.toggle('active', el.dataset.lid===activeChatListing.id);
+      });
+    });
+
+    function openChat(lid){
+      const listing=listings.find(l=>l.id===lid);
+      if(!listing){
+        showToast('❌ İlan bulunamadı!');
+        return;
+      }
+      ensureNameThen(()=>{
+        switchTab('messages');
+        setTimeout(()=>openChatInPage(listing),100);
+        if(!profile.chatParticipated)profile.chatParticipated=[];
+        if(!profile.chatParticipated.includes(lid)){
+          profile.chatParticipated.push(lid);
+          ss('profile:'+myId,profile,false);
+        }
+      });
+    }
+
+    // ===== İSİM SORUSU =====
+    function ensureNameThen(cb){
+      if(profile.name && profile.name !== 'Kullanıcı'){
+        cb();
+        return;
+      }
+      pendingNameCb=cb;
+      document.getElementById('nameModal').classList.remove('hidden');
+      document.getElementById('in_myName').focus();
+    }
+    document.getElementById('nameForm').addEventListener('submit',async(e)=>{
+      e.preventDefault();
+      const n=document.getElementById('in_myName').value.trim();
+      if(!n){
+        showToast('❌ Lütfen adınızı girin!');
+        return;
+      }
+      profile.name=n;
+      await ss('profile:'+myId,profile,false);
+      document.getElementById('nameModal').classList.add('hidden');
+      if(pendingNameCb){
+        const cb=pendingNameCb;
+        pendingNameCb=null;
+        cb();
+      }
+    });
+
+    // ===== İLAN EKLE/DÜZENLE MODAL =====
+    document.getElementById('addBtn').addEventListener('click',()=>openAddModal());
+    document.getElementById('cancelAddBtn').addEventListener('click',closeAddModal);
+
+    function openAddModal(id){
+      editingId=id||null;
+      pendingImages=[];
+      vipPaymentPending = false;
+      document.getElementById('addForm').reset();
+      document.getElementById('imagePreview').innerHTML='';
+      document.getElementById('vipPaymentInfo').classList.remove('show');
+      document.getElementById('vipPaymentInfo').style.display = 'none';
+      document.getElementById('vipPaymentInfo').style.opacity = '1';
+      document.getElementById('vipPaymentInfo').querySelectorAll('input').forEach(inp => inp.disabled = false);
+      document.getElementById('payVipBtn').disabled = false;
+      document.getElementById('payVipBtn').textContent = '💳 Ödeme yap';
+      document.getElementById('addSubmitBtn').disabled = false;
+
+      populateBrandsFull('in_brand');
+      document.getElementById('in_model').innerHTML='<option value="">Önce marka seçin</option>';
+      populateCitiesFull('in_city');
+      document.getElementById('in_district').innerHTML='<option value="">Önce il seçin</option>';
+
+      if(id){
+        const l=listings.find(x=>x.id===id);if(!l)return;
+        document.getElementById('addModalTitle').textContent='İlanı düzenle';
+        document.getElementById('addModalSub').textContent='Bilgileri güncelle.';
+        document.getElementById('addSubmitBtn').textContent='Kaydet';
+        document.getElementById('in_brand').value=l.brand||'';
+        populateModelsFull('in_model', l.brand||'');
+        document.getElementById('in_model').value=l.model||'';
+        document.getElementById('in_price').value=l.price || '';
+        document.getElementById('in_price_negotiable').checked = !!l.price_negotiable;
+        document.getElementById('in_condition').value=l.condition;
+        document.getElementById('in_year').value=l.year;
+        document.getElementById('in_mileage').value=l.mileage;
+        document.getElementById('in_fuel').value=l.fuel;
+        document.getElementById('in_trans').value=l.trans;
+        document.getElementById('in_city').value=l.city||'';
+        if(l.city){
+          populateDistricts('in_district', l.city);
+          document.getElementById('in_district').value=l.district||'';
+        }
+        document.getElementById('in_phone').value=l.phone;
+        document.getElementById('in_desc').value=l.desc||'';
+        document.getElementById('in_vip').checked=!!l.vip;
+        if(l.vip){
+          document.getElementById('vipPaymentInfo').classList.add('show');
+          document.getElementById('vipPaymentInfo').style.display = 'block';
+        }
+        pendingImages=(l.images||[]).slice();
+        renderImgPreview();
+      }else{
+        document.getElementById('addModalTitle').textContent='Yeni ilan';
+        document.getElementById('addModalSub').textContent='Bilgileri doldur — hemen pazarda görünecek.';
+        document.getElementById('addSubmitBtn').textContent='Yayınla';
+        if(profile.phone)document.getElementById('in_phone').value=profile.phone;
+        if(profile.city){
+          document.getElementById('in_city').value=profile.city;
+          populateDistricts('in_district', profile.city);
+          if(profile.district)document.getElementById('in_district').value=profile.district;
+        }
+      }
+      document.getElementById('addModal').classList.remove('hidden');
+    }
+    function closeAddModal(){document.getElementById('addModal').classList.add('hidden');pendingImages=[];editingId=null;vipPaymentPending=false;}
+
+    const imgDrop=document.getElementById('imageDrop');
+    const imgInput=document.getElementById('in_images');
+    imgDrop.addEventListener('click',()=>imgInput.click());
+    imgDrop.addEventListener('dragover',e=>{e.preventDefault();imgDrop.style.borderColor='var(--accent)';});
+    imgDrop.addEventListener('dragleave',()=>imgDrop.style.borderColor='');
+    imgDrop.addEventListener('drop',e=>{e.preventDefault();imgDrop.style.borderColor='';handleFiles(e.dataTransfer.files);});
+    imgInput.addEventListener('change',()=>handleFiles(imgInput.files));
+    function handleFiles(fl){
+      const remaining = 5 - pendingImages.length;
+      const files = Array.from(fl).slice(0, remaining);
+      files.forEach(f=>{
+        const r=new FileReader();
+        r.onload=()=>{
+          pendingImages.push(r.result);
+          renderImgPreview();
+        };
+        r.readAsDataURL(f);
+      });
+      if(files.length < fl.length){
+        showToast('⚠️ En fazla 5 fotoğraf yükleyebilirsiniz!');
+      }
+    }
+    function renderImgPreview(){
+      const wrap=document.getElementById('imagePreview');
+      if(pendingImages.length===0){
+        wrap.innerHTML='';
+        return;
+      }
+      wrap.innerHTML=pendingImages.map((src,i)=>`
+        <div class="thumb" style="background-image:url('${src}')" data-index="${i}">
+          <button type="button" data-action="rmimg" data-idx="${i}">✕</button>
+          <span class="thumb-index">${i+1}</span>
+        </div>
+      `).join('');
+    }
+    document.getElementById('imagePreview').addEventListener('click',e=>{
+      const rmBtn=e.target.closest('[data-action="rmimg"]');
+      if(rmBtn){
+        const idx=+rmBtn.dataset.idx;
+        pendingImages.splice(idx,1);
+        renderImgPreview();
+        return;
+      }
+      const thumb=e.target.closest('.thumb');
+      if(thumb){
+        const idx=+thumb.dataset.index;
+        if(pendingImages[idx]){
+          openSlider(pendingImages, idx);
+        }
+      }
+    });
+
+    document.getElementById('addForm').addEventListener('submit',async(e)=>{
+      e.preventDefault();
+
+      const brand=document.getElementById('in_brand').value;
+      const model=document.getElementById('in_model').value;
+      const city=document.getElementById('in_city').value;
+      const district=document.getElementById('in_district').value;
+
+      if(!brand || !model){
+        showToast('❌ Lütfen marka ve model seçin!');
+        return;
+      }
+      if(!city){
+        showToast('❌ Lütfen il seçin!');
+        return;
+      }
+      if(!district){
+        showToast('❌ Lütfen ilçe seçin!');
+        return;
+      }
+
+      const isVIP = document.getElementById('in_vip').checked;
+      if(isVIP && !vipPaymentPending){
+        showToast('❌ VIP ilan için önce ödeme yapın!');
+        return;
+      }
+
+      ensureNameThen(async()=>{
+        const d={
+          brand:brand,
+          model:model,
+          title: brand+' '+model,
+          price: document.getElementById('in_price').value ? +document.getElementById('in_price').value : 0,
+          price_negotiable: document.getElementById('in_price_negotiable').checked,
+          condition:document.getElementById('in_condition').value,
+          year:+document.getElementById('in_year').value,
+          mileage:+document.getElementById('in_mileage').value,
+          fuel:document.getElementById('in_fuel').value,
+          trans:document.getElementById('in_trans').value,
+          city:city,
+          district:district,
+          phone:document.getElementById('in_phone').value.trim(),
+          desc:document.getElementById('in_desc').value.trim(),
+          vip:isVIP,
+          images:pendingImages.slice()
+        };
+
+        if(editingId){
+          const idx=listings.findIndex(l=>l.id===editingId);
+          if(idx!==-1&&listings[idx].ownerId===myId){
+            listings[idx]={...listings[idx], ...d, updatedAt:Date.now()};
+            showToast('✅ İlan güncellendi!');
+          }
+        }else{
+          listings.unshift({
+            id:'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),
+            ownerId:myId,
+            ownerName:profile.name||myId.slice(0,8),
+            createdAt:Date.now(),
+            ...d
+          });
+          showToast('✅ Yeni ilan eklendi!');
+        }
+        await ss('listings',listings,true);
+        closeAddModal();
+        renderHome();
+        renderAccount();
+        window.scrollTo({top:0,behavior:'smooth'});
+      });
+    });
+
+    // ===== OLAY YÖNETİMİ =====
+    document.addEventListener('click', async(e)=>{
+      // Şəkilə kliklə - slayt aç
+      const imgClick=e.target.closest('[data-action="view-images"]');
+      if(imgClick){
+        const id=imgClick.dataset.id;
+        const listing=listings.find(l=>l.id===id);
+        if(listing && listing.images && listing.images.length>0){
+          e.preventDefault();
+          openSlider(listing.images, 0);
+          return;
+        }
+      }
+
+      // Mesaj butonu
+      const chatBtn=e.target.closest('[data-action="chat"]');
+      if(chatBtn){
+        e.preventDefault();
+        const lid=chatBtn.dataset.id;
+        openChat(lid);
+        return;
+      }
+
+      const favBtn=e.target.closest('[data-action="fav"]');
+      if(favBtn){
+        const id=favBtn.dataset.id;
+        const idx=favorites.indexOf(id);
+        if(idx===-1)favorites.push(id);else favorites.splice(idx,1);
+        await ss('favorites',favorites,false);
+        renderHome();renderFavs();renderAccount();return;
+      }
+
+      const editBtn=e.target.closest('[data-action="edit"]');
+      if(editBtn){openAddModal(editBtn.dataset.id);return;}
+
+      const delBtn=e.target.closest('[data-action="delete"]');
+      if(delBtn){
+        const id=delBtn.dataset.id;
+        const ok=await showConfirm('Bu ilanı silmek istiyor musunuz?');
+        if(ok){
+          listings=listings.filter(l=>l.id!==id);
+          await ss('listings',listings,true);
+          const fi=favorites.indexOf(id);if(fi!==-1){favorites.splice(fi,1);await ss('favorites',favorites,false);}
+          renderHome();renderFavs();renderAccount();renderConvList();
+          showToast('🗑️ İlan silindi');
+        }
+        return;
+      }
+    });
+
+    // ===== FİLTRELER / ARAMA =====
+    document.getElementById('searchInput').addEventListener('input',renderHome);
+    document.getElementById('sortSelect').addEventListener('change',renderHome);
+
+    const filterIds = ['f_brand','f_model','f_city','f_district','f_condition','f_fuel','f_trans','f_minP','f_maxP','f_minY','f_maxY','f_vip'];
+    filterIds.forEach(id=>{
+      const el=document.getElementById(id);
+      if(el){
+        el.addEventListener('change',renderHome);
+        if(el.tagName === 'INPUT' && el.type === 'number'){
+          el.addEventListener('input',renderHome);
+        }
+        if(el.tagName === 'INPUT' && el.type === 'checkbox'){
+          el.addEventListener('change',renderHome);
+        }
+      }
+    });
+
+    document.getElementById('filterToggleBtn').addEventListener('click',()=>document.getElementById('filterPanel').classList.toggle('hidden'));
+    document.getElementById('clearFiltersBtn').addEventListener('click',()=>{
+      ['f_brand','f_model','f_city','f_district','f_condition','f_fuel','f_trans'].forEach(id=>document.getElementById(id).value='');
+      ['f_minP','f_maxP','f_minY','f_maxY'].forEach(id=>document.getElementById(id).value='');
+      document.getElementById('f_vip').checked=false;
+      document.getElementById('f_model').innerHTML='<option value="">Hepsi</option>';
+      document.getElementById('f_district').innerHTML='<option value="">Hepsi</option>';
+      renderHome();
+    });
+
+    // ===== TEMA =====
+    document.getElementById('themeToggleBtn').addEventListener('click',async()=>{
+      theme=theme==='light'?'dark':'light';
+      applyTheme();
+      await ss('theme',theme,false);
+    });
+
+    // ===== LOGO =====
+    document.getElementById('logoBtn').addEventListener('click',()=>{
+      switchTab('home');
+      document.getElementById('searchInput').value='';
+      renderHome();
+      window.scrollTo({top:0,behavior:'smooth'});
+      const old=document.getElementById('introAnim');
+      const fr=old.cloneNode(true);
+      fr.classList.remove('collapsed');
+      old.parentNode.replaceChild(fr,old);
+      setTimeout(()=>fr.classList.add('collapsed'),3400);
+    });
+
+    // ===== ONAY =====
+    let confirmResolve=null;
+    function showConfirm(msg){
+      document.getElementById('confirmMsg').textContent=msg;
+      document.getElementById('confirmModal').classList.remove('hidden');
+      return new Promise(res=>{confirmResolve=res;});
+    }
+    document.getElementById('confirmYes').addEventListener('click',()=>{
+      document.getElementById('confirmModal').classList.add('hidden');
+      if(confirmResolve){confirmResolve(true);confirmResolve=null;}
+    });
+    document.getElementById('confirmNo').addEventListener('click',()=>{
+      document.getElementById('confirmModal').classList.add('hidden');
+      if(confirmResolve){confirmResolve(false);confirmResolve=null;}
+    });
+
+    init();
+    })();
+</script>
+</body>
+</html>
